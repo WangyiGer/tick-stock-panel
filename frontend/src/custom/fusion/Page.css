@@ -893,3 +893,13 @@
   font-weight: 500;
 }
 
+.fusion-empty-note {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px dashed hsl(var(--border) / .55);
+  border-radius: 8px;
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+  line-height: 1.6;
+}
+

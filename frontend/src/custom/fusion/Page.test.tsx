@@ -145,6 +145,7 @@ it('真实接口返回后展示账户口径、风险标签与同步失败恢复�
   await waitForText(host, '监控联动')
 
   expect(host.textContent).toContain('演示台账 · 非实盘')
+  expect(host.textContent).toContain('不是真实持仓')
   expect(host.textContent).toContain('60.00')
   expect(host.textContent).toContain('弱势')
   expect(fetchMock).toHaveBeenCalledWith(

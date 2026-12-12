@@ -1035,6 +1035,10 @@ export function FusionPage() {
               </div>
             )}
 
+            {openPositions.length === 0 && sm.positions_note && (
+              <div className="fusion-empty-note">{sm.positions_note}</div>
+            )}
+
             {showCashNote && (
               <div className="fusion-callout fusion-callout-warn">
                 <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />
