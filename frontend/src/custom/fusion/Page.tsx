@@ -942,7 +942,7 @@ export function FusionPage() {
                   <span>·</span>
                   <span>快照 {fmtDate(sm.equity_date)}</span>
                   <span>·</span>
-                  <span>最大回撤 {fmtPct(sm.max_drawdown_pct)}</span>
+                  <span>快照回撤 {fmtPct(sm.max_drawdown_pct)}</span>
                 </div>
               </div>
               <div className="flex flex-col items-end gap-1.5">
