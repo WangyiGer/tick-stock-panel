@@ -231,7 +231,7 @@ it('真实台账现金与权益不一致时，把后端口径提示带到界面'
       cash: 600000,
       total_equity: 1496500,
       max_drawdown_pct: -59.91,
-      cash_note: '源库 cash 为 600,000.00，权益快照为 1,496,500.00，差额 896,500.00 未回补，按待校准展示。',
+      cash_note: '源库 cash 为 600,000.00，权益快照为 1,496,500.00，差额 896,500.00 未回补。',
     },
   }
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(mismatchOverview))))
@@ -240,7 +240,7 @@ it('真实台账现金与权益不一致时，把后端口径提示带到界面'
   await waitForText(host, '差额 896,500.00 未回补')
 
   expect(host.textContent).not.toContain('演示台账 · 非实盘')
-  expect(host.textContent).toContain('待校准展示')
+  expect(host.textContent).toContain('差额 896,500.00 未回补')
   expect(host.textContent).toContain('当前读取本地只读台账')
   expect(host.textContent).toContain('本地只读')
 })

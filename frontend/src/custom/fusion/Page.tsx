@@ -799,7 +799,7 @@ export function FusionPage() {
   const alertItems = (sm.risk_alerts || []).slice(0, 3)
   // 源库现金与权益不一致时，后端会给出 cash_note；真实账户必须把这条口径提示带到界面。
   const showCashNote = !sm.demo_mode && !!sm.cash_note && (
-    sm.equity_reset_suspected || /待校准|未回补|缺失|疑似|未找到/.test(sm.cash_note)
+    sm.equity_reset_suspected || /待校准|未回补|缺失|疑似|未找到|不一致|差额|无法核对/.test(sm.cash_note)
   )
   // 权益快照已包含持仓市值；现金占比按现金/总权益计算，不能写死 100%。
   const cashRatio = sm.cash != null && sm.total_equity != null && sm.total_equity > 0
