@@ -25,6 +25,7 @@ export default tseslint.config(
         argsIgnorePattern: '^_',
         varsIgnorePattern: '^_',
         caughtErrorsIgnorePattern: '^_',
+        ignoreRestSiblings: true,
       }],
       // React Compiler 实验规则会把现有 effect/ref 写法全部判错；
       // 先保留 rules-of-hooks 与 exhaustive-deps，其余待专项重构时再开。
@@ -34,7 +35,9 @@ export default tseslint.config(
       'react-hooks/preserve-manual-memoization': 'off',
       'react-hooks/immutability': 'off',
       'react-hooks/globals': 'off',
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      // 扩展入口文件天然同时导出组件与注册表，Fast Refresh 规则会全量误报；
+      // 这里关闭的是开发期热更新提示，不影响运行期行为。
+      'react-refresh/only-export-components': 'off',
     },
     linterOptions: {
       reportUnusedDisableDirectives: 'off',
