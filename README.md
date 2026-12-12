@@ -11,24 +11,22 @@
 [![Node 20+](https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![React 18](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 
-[![Build: Docker CI](https://github.com/shy3130/tick-stock-panel/actions/workflows/docker.yml/badge.svg)](https://github.com/shy3130/tick-stock-panel/actions/workflows/docker.yml)
-[![Test: Backend + Frontend](https://github.com/shy3130/tick-stock-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/shy3130/tick-stock-panel/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/shy3130/tick-stock-panel?style=social)](https://github.com/shy3130/tick-stock-panel/stargazers)
+[![Build: Docker CI](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/docker.yml/badge.svg)](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/docker.yml)
+[![Test: Backend + Frontend](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/ci.yml)
 
-**自托管 · 零运维 · 核心能力全部开放成接口的 A 股量化工作台**
+**WangyiGer 的本地研究分支 · 自托管 · 零运维 · 核心能力全部开放成接口的 A 股量化工作台**
 
-[![官网](https://img.shields.io/badge/%E5%AE%98%E7%BD%91-tsp.shy313.com-8B5CF6?style=for-the-badge&labelColor=181717&logo=googlechrome&logoColor=white)](https://tsp.shy313.com/)
+> **本仓库基于 [shy3130/tick-stock-panel](https://github.com/shy3130/tick-stock-panel)（MIT）二次开发。**
+> 本分支新增 `/fusion` 监控联动页、`stock_monitor` 只读融合接口、ESLint/CI 质量门禁与依赖安全升级；完整实现说明见 **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**。
+> ⚠️ 下方 Docker / Release 说明沿用上游，官方镜像与安装包不包含本分支改动；本分支请用 [start-tsp.ps1](./start-tsp.ps1) 从源码启动。
 
 `策略` · `回测` · `监控` · `因子挖掘` · `AI 助手` · `Polars` · `React`
-
-<a href="https://trendshift.io/repositories/64327?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-64327" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/64327" alt="shy3130%2Ftick-stock-panel | Trendshift" width="250" height="55"/></a>
-<a href="https://trendshift.io/repositories/64327?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-64327" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/64327/daily?language=TypeScript" alt="shy3130%2Ftick-stock-panel | Trendshift" width="250" height="55"/></a>
 
 <table>
 <tr><td align="center"><big><b>3.11+</b></big><br/><sub>Python 后端</sub></td>
 <td align="center"><big><b>20+</b></big><br/><sub>Node 前端</sub></td>
 <td align="center"><big><b>18</b></big><br/><sub>React · TypeScript</sub></td>
-<td align="center"><big><b>3000+</b></big><br/><sub>测试全绿 · CI 守护</sub></td>
+<td align="center"><big><b>5,500+</b></big><br/><sub>测试用例 · CI 守护</sub></td>
 <td align="center"><big><b>ms 级</b></big><br/><sub>全市场策略扫描</sub></td>
 <td align="center"><big><b>1 容器</b></big><br/><sub>零外部数据库</sub></td></tr>
 </table>
@@ -39,28 +37,10 @@
 
 ---
 
-<img src="docs/sponsors/sponsor-header.svg" width="240" alt="赞助支持 Sponsor">
-
-<div align="center">
-
-<a href="https://www.runninghub.ai/zh-cn/call-api/llm/models?source=github&inviteCode=edt5wh7c" target="_blank" rel="noopener noreferrer">
-  <img src="docs/sponsors/runninghub-banner-v3.svg?v=3" alt="RunningHub API — 单一接口直连 400+ 主流大模型" width="100%">
-</a>
-
-<a href="https://www.runninghub.ai/zh-cn/call-api/llm/models?source=github&inviteCode=edt5wh7c" target="_blank" rel="noopener noreferrer">
-  <img src="docs/sponsors/runninghub-intro-card.svg?v=4" alt="About RunningHub API — 产品介绍" width="100%">
-</a>
-
-**本项目由 [RunningHub](https://www.runninghub.ai/zh-cn/call-api/llm/models?source=github&inviteCode=edt5wh7c) 提供支持** · 单一接口直连 400+ 主流大模型 · [DeepSeek v4.1 Flash 3-6 折](https://www.runninghub.ai/zh-cn/call-api/llm/models?source=github&inviteCode=edt5wh7c) · 免费测试
-
-</div>
-
----
-
 > [!IMPORTANT]
 > ⚠️ 本项目谨作为本地量化提供解决思路与方案，**不作为投资软件或者看盘软件**。**明确不做**：不对标同花顺 / 通达信，不内置「AI 荐股 / 涨停预测」。数据源已插件化，可任意接入第三方数据源。仅供学习研究使用。
 
-📮 有任何项目问题可邮件联系 **shy3130@qq.com** · 觉得有用请点个 ⭐ Star
+📮 本分支问题请在本仓库开 Issue；上游问题联系 **shy3130@qq.com** · 觉得有用请点个 ⭐ Star
 
 ---
 
