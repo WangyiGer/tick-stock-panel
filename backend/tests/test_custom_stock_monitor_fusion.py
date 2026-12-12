@@ -47,9 +47,9 @@ def _seed(tmp_path: Path) -> None:
           ('000002.SZ', '万科A', 0),
           ('000001.SH', '上证指数', 1);
         insert into market_kline values
-          ('000001.SZ', '2026-12-03', 10.4),
-          ('000001.SZ', '2026-12-04', 10.8),
-          ('000002.SZ', '2026-12-04', 8.2);
+          ('sz000001', '2026-12-03', 10.4),
+          ('sz000001', '2026-12-04', 10.8),
+          ('sz000002', '2026-12-04', 8.2);
         insert into market_valuation values ('000001.SZ', '2026-12-04');
         insert into market_announcement values ('000001.SZ', '2026-12-04');
         insert into market_news values ('测试新闻');
