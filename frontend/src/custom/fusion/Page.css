@@ -815,3 +815,81 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* Open positions: compact ledger inside the account panel. */
+.fusion-positions {
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border) / 0.55);
+  border-radius: 9px;
+  background: hsl(var(--elevated) / 0.18);
+}
+
+.fusion-positions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid hsl(var(--border) / 0.45);
+  background: hsl(var(--elevated) / 0.35);
+  color: hsl(var(--fg-muted));
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.fusion-positions-head span:first-child {
+  color: hsl(var(--fg-secondary));
+  font-weight: 500;
+}
+
+.fusion-position-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 9px 10px;
+}
+
+.fusion-position-row + .fusion-position-row {
+  border-top: 1px solid hsl(var(--border) / 0.32);
+}
+
+.fusion-position-id {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 108px;
+}
+
+.fusion-position-id strong {
+  color: hsl(var(--fg-secondary));
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.fusion-position-id span {
+  color: hsl(var(--fg-muted));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-size: 8px;
+}
+
+.fusion-position-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+
+.fusion-position-metrics span {
+  color: hsl(var(--fg-muted));
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.fusion-position-metrics b {
+  margin-left: 4px;
+  color: hsl(var(--fg-secondary));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-weight: 500;
+}
+

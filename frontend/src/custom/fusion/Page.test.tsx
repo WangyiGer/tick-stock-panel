@@ -198,11 +198,39 @@ it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
   const host = await renderPage()
   await waitForText(host, '现金占比 50.0%')
 
-  expect(host.textContent).toContain('持仓市值 30.00 万')
+  expect(host.textContent).toContain('持仓市值≈ 30.00 万')
   expect(host.textContent).toContain('50.0%')
+  expect(host.textContent).toContain('持仓明细 · OPEN POSITIONS')
+  expect(host.textContent).toContain('贵州茅台')
+  expect(host.textContent).toContain('600519.SH')
+  expect(host.textContent).toContain('1500.00')
 
   const cashBar = host.querySelector<HTMLElement>('.fusion-split-cash')
   const posBar = host.querySelector<HTMLElement>('.fusion-split-pos')
   expect(cashBar?.style.width).toBe('50%')
   expect(posBar?.style.width).toBe('50%')
+})
+
+it('真实台账现金与权益不一致时，把后端口径提示带到界面', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const mismatchOverview = {
+    ...overview,
+    stock_monitor: {
+      ...overview.stock_monitor,
+      demo_mode: false,
+      cash: 600000,
+      total_equity: 1496500,
+      max_drawdown_pct: -59.91,
+      cash_note: '源库 cash 为 600,000.00，权益快照为 1,496,500.00，差额 896,500.00 未回补，按待校准展示。',
+    },
+  }
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(mismatchOverview))))
+
+  const host = await renderPage()
+  await waitForText(host, '差额 896,500.00 未回补')
+
+  expect(host.textContent).not.toContain('演示台账 · 非实盘')
+  expect(host.textContent).toContain('待校准展示')
+  expect(host.textContent).toContain('当前读取本地只读台账')
+  expect(host.textContent).toContain('本地只读')
 })

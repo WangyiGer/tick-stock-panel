@@ -286,6 +286,11 @@ function fmtPct(v: number | null | undefined): string {
   return `${v.toFixed(2)}%`
 }
 
+function fmtPrice(v: number | null | undefined): string {
+  if (v == null || Number.isNaN(v)) return '—'
+  return v.toFixed(2)
+}
+
 function fmtRatioPct(v: number | null | undefined): string {
   if (v == null || Number.isNaN(v)) return '—'
   return `${(v * 100).toFixed(2)}%`
@@ -770,6 +775,10 @@ export function FusionPage() {
   const playbookRow = REGIME_PLAYBOOK.find((item) => item.states.includes(rg.latest?.state || ''))
   const regimeCap = rg.ok ? (playbookRow?.cap ?? '—') : '—'
   const alertItems = (sm.risk_alerts || []).slice(0, 3)
+  // 源库现金与权益不一致时，后端会给出 cash_note；真实账户必须把这条口径提示带到界面。
+  const showCashNote = !sm.demo_mode && !!sm.cash_note && (
+    sm.equity_reset_suspected || /待校准|未回补|缺失|疑似|未找到/.test(sm.cash_note)
+  )
   // 权益快照已包含持仓市值；现金占比按现金/总权益计算，不能写死 100%。
   const cashRatio = sm.cash != null && sm.total_equity != null && sm.total_equity > 0
     ? Math.max(0, Math.min(100, (sm.cash / sm.total_equity) * 100))
@@ -796,7 +805,11 @@ export function FusionPage() {
               </h1>
               <p className="fusion-subtitle">
                 行情、选股、回测由 TSP 负责；权益、持仓、交易计划与数据体检来自 stock-monitor 本地库。
-                <span className="text-secondary"> 当前为演示台账，页面不会把演示数字包装成真实账户。</span>
+                <span className="text-secondary">
+                  {sm.demo_mode
+                    ? ' 当前为演示台账，页面不会把演示数字包装成真实账户。'
+                    : ' 当前读取本地只读台账；页面展示快照，不代替券商实盘。'}
+                </span>
               </p>
             </div>
             <div className="fusion-hero-actions">
@@ -892,7 +905,7 @@ export function FusionPage() {
           <div className="fusion-action">
             <span className="fusion-action-label">账户口径</span>
             <strong className="fusion-action-value">{sm.demo_mode ? '演示台账' : '本地账户'}</strong>
-            <span className="fusion-action-note">快照 {fmtDate(sm.equity_date)} · 非实盘</span>
+            <span className="fusion-action-note">快照 {fmtDate(sm.equity_date)} · {sm.demo_mode ? '非实盘' : '本地只读'}</span>
           </div>
         </div>
 
@@ -948,11 +961,42 @@ export function FusionPage() {
             </div>
             <div className="mt-1.5 flex justify-between text-[8px] text-muted">
               <span>现金 {fmtWan(sm.cash)}{cashRatio != null ? ` · ${cashRatio.toFixed(1)}%` : ''}</span>
-              <span>
-                持仓市值 {fmtWan(positionValue)}
+              <span title="按总权益减现金推算">
+                持仓市值≈ {fmtWan(positionValue)}
                 {positionRatio != null ? ` · ${positionRatio.toFixed(1)}%` : ''}
               </span>
             </div>
+
+            {sm.open_positions.length > 0 && (
+              <div className="fusion-positions">
+                <div className="fusion-positions-head">
+                  <span>持仓明细 · OPEN POSITIONS</span>
+                  <span>{sm.open_position_count} 笔</span>
+                </div>
+                {sm.open_positions.map((position) => (
+                  <div className="fusion-position-row" key={position.id}>
+                    <div className="fusion-position-id">
+                      <strong>{position.name}</strong>
+                      <span>{position.symbol}</span>
+                    </div>
+                    <div className="fusion-position-metrics">
+                      <span>数量 <b>{fmtNum(position.shares)}</b></span>
+                      <span>成本 <b>{fmtPrice(position.cost_price)}</b></span>
+                      <span>止损 <b className="text-bear">{fmtPrice(position.stop_loss)}</b></span>
+                      <span>止盈 <b className="text-bull">{fmtPrice(position.take_profit)}</b></span>
+                      <span>开仓 <b>{fmtDate(position.opened_date)}</b></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {showCashNote && (
+              <div className="fusion-callout fusion-callout-warn">
+                <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />
+                <span>{sm.cash_note}</span>
+              </div>
+            )}
 
             <div className="fusion-mini-grid">
               <div className="fusion-mini">
@@ -1244,7 +1288,7 @@ export function FusionPage() {
                 动态池 8 折 walk-forward 尚未补跑。
               </Insight>
               <Insight icon={Target} title="结论用于研究，不用于实盘">
-                历史回测不是收益承诺；当前 stock-monitor 仍是演示台账，交易计划与权益数据只用于联调。
+                历史回测不是收益承诺；当前 stock-monitor 为{sm.demo_mode ? '演示台账' : '本地只读台账'}，交易计划与权益数据仅用于本地复核。
               </Insight>
             </div>
           </div>
