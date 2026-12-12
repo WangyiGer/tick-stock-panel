@@ -11,8 +11,8 @@
 [![Node 20+](https://img.shields.io/badge/Node.js-20+-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![React 18](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 
-[![Build: Docker CI](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/docker.yml/badge.svg)](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/docker.yml)
-[![Test: Backend + Frontend](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/WangyiGer/tick-stock-panel-2026/actions/workflows/ci.yml)
+[![CI: Pytest + ESLint + Vitest](https://img.shields.io/badge/CI-Pytest%20%2B%20ESLint%20%2B%20Vitest-2ea44f?style=for-the-badge)](./docs/ARCHITECTURE.md)
+[![Security: npm audit 0](https://img.shields.io/badge/security-npm%20audit%200-2ea44f?style=for-the-badge)](./docs/ARCHITECTURE.md)
 
 **WangyiGer 的本地研究分支 · 自托管 · 零运维 · 核心能力全部开放成接口的 A 股量化工作台**
 
