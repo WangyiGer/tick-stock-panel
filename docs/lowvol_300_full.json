@@ -1,0 +1,112 @@
+{
+  "symbols": 296,
+  "run_id": "1bf0faae5b",
+  "status": 200,
+  "stats": {
+    "total_return": 0.4207,
+    "annual_return": 0.0636,
+    "max_drawdown": -0.1882,
+    "sharpe": 0.48,
+    "sortino": 0.72,
+    "calmar": 0.34,
+    "win_rate": 0.3057,
+    "profit_factor": 2.95,
+    "n_trades": 651,
+    "avg_pnl": 0.0066,
+    "avg_win": 0.0933,
+    "avg_loss": 0.0316,
+    "best": 1.3746,
+    "worst": -0.1227,
+    "median_pnl": -0.0175,
+    "avg_holding_days": 10.5,
+    "final_equity": 1420680.16,
+    "initial_capital": 1000000.0,
+    "avg_exposure": 0.46,
+    "max_exposure": 0.9573,
+    "mc_maxdd_p50": -0.7985,
+    "mc_maxdd_p95": -0.9601,
+    "execution": {
+      "buy_invalid_price": 0,
+      "buy_suspended": 0,
+      "buy_limit_up": 1,
+      "buy_no_slot": 1529,
+      "buy_cash": 0,
+      "buy_lot_size": 0,
+      "buy_same_day_reentry": 7,
+      "buy_exposure": 0,
+      "buy_score_filter": 0,
+      "sell_invalid_price": 0,
+      "sell_suspended": 0,
+      "sell_limit_down": 0,
+      "pending_exit": 0
+    },
+    "pending_exit_positions": 0,
+    "market_matrix_shape": [
+      1434,
+      296
+    ],
+    "market_matrix_bytes": 19118088,
+    "timing_ms": {
+      "load_panel": 43385.0,
+      "market_data_matrix_build": 0.0,
+      "market_data_direct_load": 43385.0,
+      "strategy_signals": 8693.3,
+      "filter_score": 49.0,
+      "signals_score": 16408.8,
+      "matrix_build": 11.2,
+      "simulate": 201.2,
+      "statistics": 70.0,
+      "total": 77145.5
+    },
+    "panel_rows": 409904,
+    "panel_columns": 16,
+    "feature_columns": 16,
+    "full_feature_fallback": false,
+    "execution_backend": "matrix_native",
+    "selection": {
+      "strategy_matches": 6526,
+      "entry_candidates": 6526,
+      "entry_trigger_filtered": 0,
+      "entry_trigger_enabled": false
+    },
+    "shared_market_data": false,
+    "matrix_data_cache_hit": false,
+    "matrix_data_cache_status": "built",
+    "matrix_data_cache_timing_ms": {
+      "axes": 2024.5,
+      "layout": 113.8,
+      "scan": 21690.5,
+      "derived": 994.5,
+      "flush_close": 40.7,
+      "total_before_publish": 24900.4
+    },
+    "worker": {
+      "pid": 14620,
+      "peak_rss_bytes": 355086336,
+      "final_rss_bytes": 222101504,
+      "serialization_ms": 7.5,
+      "serialized_result_bytes": 759727,
+      "task_elapsed_ms": 111786.6,
+      "ipc_elapsed_ms": 113444.8,
+      "parent_rss_before_bytes": 29634560,
+      "parent_rss_after_worker_exit_bytes": 36421632,
+      "worker_exitcode": 0,
+      "worker_exit_forcibly": false
+    }
+  },
+  "benchmark": {
+    "all": {
+      "symbols": 296,
+      "avg_return": 0.2239389984970713,
+      "median_return": -0.057561609069280095,
+      "positive": 137
+    },
+    "long_history": {
+      "symbols": 286,
+      "avg_return": 0.22420084507799098,
+      "median_return": -0.04663009487733494,
+      "positive": 134
+    }
+  },
+  "elapsed_s": 114.7
+}

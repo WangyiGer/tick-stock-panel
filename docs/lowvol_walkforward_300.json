@@ -1,0 +1,356 @@
+{
+  "folds": 8,
+  "valid_tests": 8,
+  "positive": 2,
+  "beat_pool": 4,
+  "compounded_return": 0.017310020424152972,
+  "benchmark_compounded": 0.30743449258790734,
+  "selected_values": [
+    0.25,
+    0.25,
+    0.25,
+    0.2,
+    0.2,
+    0.2,
+    0.2,
+    0.3
+  ],
+  "folds_detail": [
+    {
+      "fold": 1,
+      "train": {
+        "start": "2021-01-04",
+        "end": "2022-12-30",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.5,
+            "total_return": 0.0786,
+            "max_drawdown": -0.0676,
+            "n_trades": 119
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 1.22,
+            "total_return": 0.3392,
+            "max_drawdown": -0.1229,
+            "n_trades": 150
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": 0.88,
+            "total_return": 0.2564,
+            "max_drawdown": -0.1585,
+            "n_trades": 200
+          }
+        ],
+        "selected_vol_max": 0.25
+      },
+      "test": {
+        "start": "2023-01-03",
+        "end": "2023-06-30",
+        "return": 0.0813,
+        "max_drawdown": -0.0393,
+        "sharpe": 1.67,
+        "n_trades": 39,
+        "win_rate": 0.4615,
+        "benchmark": 0.07971102246291185,
+        "error": null
+      }
+    },
+    {
+      "fold": 2,
+      "train": {
+        "start": "2021-07-01",
+        "end": "2023-06-30",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.55,
+            "total_return": 0.0895,
+            "max_drawdown": -0.0678,
+            "n_trades": 130
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 1.22,
+            "total_return": 0.3479,
+            "max_drawdown": -0.1229,
+            "n_trades": 162
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": 0.55,
+            "total_return": 0.1437,
+            "max_drawdown": -0.1595,
+            "n_trades": 218
+          }
+        ],
+        "selected_vol_max": 0.25
+      },
+      "test": {
+        "start": "2023-07-03",
+        "end": "2023-12-29",
+        "return": -0.0042,
+        "max_drawdown": -0.0467,
+        "sharpe": -0.06,
+        "n_trades": 37,
+        "win_rate": 0.3514,
+        "benchmark": -0.04851398720304707,
+        "error": null
+      }
+    },
+    {
+      "fold": 3,
+      "train": {
+        "start": "2022-01-04",
+        "end": "2023-12-29",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.21,
+            "total_return": 0.0237,
+            "max_drawdown": -0.0555,
+            "n_trades": 125
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 0.44,
+            "total_return": 0.0736,
+            "max_drawdown": -0.0864,
+            "n_trades": 147
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": -0.32,
+            "total_return": -0.0785,
+            "max_drawdown": -0.1334,
+            "n_trades": 191
+          }
+        ],
+        "selected_vol_max": 0.25
+      },
+      "test": {
+        "start": "2024-01-02",
+        "end": "2024-06-28",
+        "return": -0.0387,
+        "max_drawdown": -0.0509,
+        "sharpe": -0.79,
+        "n_trades": 74,
+        "win_rate": 0.3378,
+        "benchmark": -0.17447240226115895,
+        "error": null
+      }
+    },
+    {
+      "fold": 4,
+      "train": {
+        "start": "2022-07-01",
+        "end": "2024-06-28",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.36,
+            "total_return": 0.0428,
+            "max_drawdown": -0.051,
+            "n_trades": 152
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 0.1,
+            "total_return": 0.0088,
+            "max_drawdown": -0.0872,
+            "n_trades": 189
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": -0.34,
+            "total_return": -0.0821,
+            "max_drawdown": -0.1147,
+            "n_trades": 217
+          }
+        ],
+        "selected_vol_max": 0.2
+      },
+      "test": {
+        "start": "2024-07-01",
+        "end": "2024-12-31",
+        "return": 0.1472,
+        "max_drawdown": -0.0877,
+        "sharpe": 1.55,
+        "n_trades": 35,
+        "win_rate": 0.4,
+        "benchmark": 0.2634877249654864,
+        "error": null
+      }
+    },
+    {
+      "fold": 5,
+      "train": {
+        "start": "2023-01-03",
+        "end": "2024-12-31",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 1.01,
+            "total_return": 0.2271,
+            "max_drawdown": -0.0877,
+            "n_trades": 154
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 0.77,
+            "total_return": 0.2101,
+            "max_drawdown": -0.1141,
+            "n_trades": 188
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": 0.47,
+            "total_return": 0.1364,
+            "max_drawdown": -0.1308,
+            "n_trades": 197
+          }
+        ],
+        "selected_vol_max": 0.2
+      },
+      "test": {
+        "start": "2025-01-02",
+        "end": "2025-06-30",
+        "return": -0.0178,
+        "max_drawdown": -0.0451,
+        "sharpe": -0.51,
+        "n_trades": 55,
+        "win_rate": 0.3091,
+        "benchmark": 0.1527718000487151,
+        "error": null
+      }
+    },
+    {
+      "fold": 6,
+      "train": {
+        "start": "2023-07-03",
+        "end": "2025-06-30",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.82,
+            "total_return": 0.1793,
+            "max_drawdown": -0.0876,
+            "n_trades": 178
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 0.42,
+            "total_return": 0.1002,
+            "max_drawdown": -0.114,
+            "n_trades": 209
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": 0.45,
+            "total_return": 0.1274,
+            "max_drawdown": -0.1406,
+            "n_trades": 213
+          }
+        ],
+        "selected_vol_max": 0.2
+      },
+      "test": {
+        "start": "2025-07-01",
+        "end": "2025-12-31",
+        "return": -0.04,
+        "max_drawdown": -0.075,
+        "sharpe": -0.73,
+        "n_trades": 58,
+        "win_rate": 0.2759,
+        "benchmark": 0.17608994771634245,
+        "error": null
+      }
+    },
+    {
+      "fold": 7,
+      "train": {
+        "start": "2024-01-02",
+        "end": "2025-12-31",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.65,
+            "total_return": 0.1462,
+            "max_drawdown": -0.0876,
+            "n_trades": 199
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 0.39,
+            "total_return": 0.0914,
+            "max_drawdown": -0.114,
+            "n_trades": 235
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": 0.47,
+            "total_return": 0.1369,
+            "max_drawdown": -0.1405,
+            "n_trades": 246
+          }
+        ],
+        "selected_vol_max": 0.2
+      },
+      "test": {
+        "start": "2026-01-05",
+        "end": "2026-06-30",
+        "return": -0.049,
+        "max_drawdown": -0.0765,
+        "sharpe": -1.34,
+        "n_trades": 47,
+        "win_rate": 0.2766,
+        "benchmark": 0.06423033796160427,
+        "error": null
+      }
+    },
+    {
+      "fold": 8,
+      "train": {
+        "start": "2024-07-01",
+        "end": "2026-06-30",
+        "candidates": [
+          {
+            "vol_max": 0.2,
+            "sharpe": 0.31,
+            "total_return": 0.0619,
+            "max_drawdown": -0.1019,
+            "n_trades": 189
+          },
+          {
+            "vol_max": 0.25,
+            "sharpe": 0.49,
+            "total_return": 0.1275,
+            "max_drawdown": -0.1139,
+            "n_trades": 221
+          },
+          {
+            "vol_max": 0.3,
+            "sharpe": 0.56,
+            "total_return": 0.1783,
+            "max_drawdown": -0.1409,
+            "n_trades": 240
+          }
+        ],
+        "selected_vol_max": 0.3
+      },
+      "test": {
+        "start": "2026-07-01",
+        "end": "2026-12-04",
+        "return": -0.0446,
+        "max_drawdown": -0.0783,
+        "sharpe": -1.01,
+        "n_trades": 62,
+        "win_rate": 0.2903,
+        "benchmark": -0.15435544985597363,
+        "error": null
+      }
+    }
+  ]
+}

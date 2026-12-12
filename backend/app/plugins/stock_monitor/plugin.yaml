@@ -1,0 +1,20 @@
+name: stock_monitor
+display_name: "Stock Monitor 真实库"
+runtime: none
+entry: app.plugins.stock_monitor.provider:StockMonitorProvider
+check: app.plugins.stock_monitor.provider:availability
+datasets: [daily, adj_factor, realtime]
+description: |
+  ## 数据来源
+  直接读取 `E:\只能监控\stock-monitor` 的 SQLite 真实库，不复制、不生成演示数据。
+
+  - **daily**：`research_long.db` 研究池 2021-01 ~ 2026-12 的完整日线；`real_market.db` 800+ 只标的最近 5 日快照补全。
+  - **realtime**：`real_market.db` 最新收盘快照（最近交易日 15:00）。
+  - **adj_factor**：源库均为前复权序列，显式返回空，避免二次复权。
+
+  ### 口径
+  价格为前复权；`research_long` 成交量按股转手，`real_market` 已是手。实时快照不是盘中 tick，若当日尚未收盘会显示上一交易日收盘数据。
+usage_notes:
+  - "覆盖：研究池 5.7 年日线 + 800+ 只最近 5 日快照"
+  - "复权：源数据已前复权，因子为空"
+  - "实时：最近交易日收盘快照，非盘中 tick"

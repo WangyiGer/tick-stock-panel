@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, expect, it, vi } from 'vitest'
+import { FusionPage } from './Page'
+
+const overview = {
+  generated_at: '2026-12-12 14:30:00',
+  source: 'stock-monitor SQLite（只读）',
+  real_market: {
+    ok: true,
+    universe: 800,
+    combined_universe: 1024,
+    kline_rows: 4030,
+    valuation_rows: 5581,
+    announcements: 150,
+    news: 1123,
+    latest_date: '2026-12-04',
+  },
+  research: {
+    ok: true,
+    symbols: 296,
+    kline_rows: 410219,
+    index_rows: 8610,
+    start: '2021-01-04',
+    end: '2026-12-04',
+  },
+  stock_monitor: {
+    ok: true,
+    demo_mode: true,
+    cash_remark: '演示账户现金',
+    cash: 600000,
+    cash_note: '当前 stock_monitor.db 为演示账户。',
+    total_equity: 600000,
+    equity_date: '2026-12-04',
+    daily_pnl_pct: 1.25,
+    max_drawdown_pct: -59.91,
+    equity_reset_suspected: false,
+    risk_level: 'info',
+    risk_alert_count: 0,
+    risk_alerts: [],
+    open_positions: [],
+    open_position_count: 0,
+    positions_note: '当前为演示账户，open 持仓 0 笔，不是真实持仓。',
+    trade_plans: [],
+    trade_plan_count: 0,
+  },
+  regime: {
+    ok: true,
+    days: 1435,
+    start: '2021-01-04',
+    end: '2026-12-04',
+    latest: { date: '2026-12-04', state: 'weak', label: '弱势', score: 5, phase: '退潮' },
+    distribution: [
+      { state: 'strong', label: '强势', count: 100, pct: 7 },
+      { state: 'lean_strong', label: '偏强', count: 462, pct: 32.2 },
+      { state: 'range', label: '震荡', count: 420, pct: 29.3 },
+      { state: 'lean_weak', label: '偏弱', count: 300, pct: 20.9 },
+      { state: 'weak', label: '弱势', count: 153, pct: 10.6 },
+    ],
+    strong_pct: 39.2,
+    strong_only_allowed: false,
+    strong_or_lean_allowed: false,
+  },
+  backtest: {
+    ok: true,
+    strategy_count: 5,
+    run_count: 0,
+    full_run_count: 0,
+    latest: null,
+    featured: null,
+    comparison: [],
+    benchmark: null,
+    rolling: null,
+    walkforward: null,
+    expanded: null,
+    pit: null,
+    pit_dynamic: null,
+  },
+  notes: ['价格为前复权；TSP 复权因子显式为空，避免二次复权。'],
+}
+
+const jsonResponse = (body: unknown, ok = true, status = 200) => ({
+  ok,
+  status,
+  json: async () => body,
+} as Response)
+
+let cleanup = async () => {}
+afterEach(async () => {
+  await cleanup()
+  cleanup = async () => {}
+  vi.unstubAllGlobals()
+})
+
+async function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  cleanup = async () => { await act(async () => root.unmount()) }
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <FusionPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+  })
+  return host
+}
+
+async function waitForText(host: HTMLElement, text: string) {
+  await vi.waitFor(() => expect(host.textContent).toContain(text))
+  await act(async () => {})
+}
+
+it('首屏显示读取状态，不把未返回的数据当成空账户', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+
+  const host = await renderPage()
+
+  expect(host.textContent).toContain('正在读取融合数据')
+  expect(host.textContent).not.toContain('演示台账 · 非实盘')
+})
+
+it('真实接口返回后展示账户口径、风险标签与同步失败恢复路径', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const fetchMock = vi.fn((input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('/api/custom/stock-monitor/overview')) {
+      return Promise.resolve(jsonResponse(overview))
+    }
+    if (url.includes('/api/pipeline/run')) {
+      return Promise.resolve(jsonResponse({ detail: '管道故障' }, false, 500))
+    }
+    return Promise.reject(new Error(`unexpected fetch: ${url}`))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  const host = await renderPage()
+  await waitForText(host, '监控联动')
+
+  expect(host.textContent).toContain('演示台账 · 非实盘')
+  expect(host.textContent).toContain('60.00')
+  expect(host.textContent).toContain('弱势')
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/api/custom/stock-monitor/overview',
+    expect.objectContaining({ credentials: 'include' }),
+  )
+
+  const syncButton = [...host.querySelectorAll('button')]
+    .find((button) => button.textContent?.includes('同步行情'))
+  expect(syncButton).toBeTruthy()
+
+  await act(async () => {
+    syncButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await waitForText(host, '同步失败：Error: 管道故障')
+})
+
+it('接口失败时展示可重试的错误状态', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse({}, false, 500))))
+
+  const host = await renderPage()
+  await waitForText(host, '融合数据加载失败')
+
+  expect(host.textContent).toContain('联动接口 HTTP 500')
+  expect([...host.querySelectorAll('button')].some((button) => button.textContent?.includes('重试'))).toBe(true)
+})

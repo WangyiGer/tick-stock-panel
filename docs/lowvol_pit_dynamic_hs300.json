@@ -1,0 +1,246 @@
+{
+  "pool": "HS300 2021/2023/2026 动态成员（无换手率评分）",
+  "universe_symbols": 440,
+  "strategy_id": "low_vol_leader_pit_research",
+  "strategy_name": "低波动龙头（HS300三期点池）",
+  "splits": [
+    {
+      "name": "full",
+      "start": "2021-01-04",
+      "end": "2026-12-04",
+      "run_id": "0c6303a1f9",
+      "stats": {
+        "total_return": 0.1116,
+        "annual_return": 0.0188,
+        "max_drawdown": -0.1428,
+        "sharpe": 0.24,
+        "sortino": 0.37,
+        "calmar": 0.13,
+        "win_rate": 0.2709,
+        "profit_factor": 3.13,
+        "n_trades": 491,
+        "avg_pnl": 0.0026,
+        "avg_win": 0.0692,
+        "avg_loss": 0.0222,
+        "best": 0.4167,
+        "worst": -0.0532,
+        "median_pnl": -0.012,
+        "avg_holding_days": 10.0,
+        "final_equity": 1111593.87,
+        "initial_capital": 1000000.0,
+        "avg_exposure": 0.3281,
+        "max_exposure": 0.951,
+        "mc_maxdd_p50": -0.6653,
+        "mc_maxdd_p95": -0.8869,
+        "execution": {
+          "buy_invalid_price": 0,
+          "buy_suspended": 0,
+          "buy_limit_up": 0,
+          "buy_no_slot": 73,
+          "buy_cash": 0,
+          "buy_lot_size": 0,
+          "buy_same_day_reentry": 4,
+          "buy_exposure": 0,
+          "buy_score_filter": 0,
+          "sell_invalid_price": 0,
+          "sell_suspended": 0,
+          "sell_limit_down": 0,
+          "pending_exit": 0
+        },
+        "pending_exit_positions": 0,
+        "market_matrix_shape": [
+          1434,
+          431
+        ],
+        "market_matrix_bytes": 27829638,
+        "timing_ms": {
+          "load_panel": 2306.1,
+          "market_data_matrix_build": 0.0,
+          "market_data_direct_load": 2306.1,
+          "strategy_signals": 809.4,
+          "filter_score": 26.4,
+          "signals_score": 1466.0,
+          "matrix_build": 11.7,
+          "simulate": 101.2,
+          "statistics": 14.4,
+          "total": 3902.4
+        },
+        "panel_rows": 66948,
+        "panel_columns": 13,
+        "feature_columns": 13,
+        "full_feature_fallback": false,
+        "execution_backend": "matrix_native",
+        "selection": {
+          "strategy_matches": 1282,
+          "entry_candidates": 1282,
+          "entry_trigger_filtered": 0,
+          "entry_trigger_enabled": false
+        },
+        "shared_market_data": false,
+        "matrix_data_cache_hit": false,
+        "matrix_data_cache_status": "built",
+        "matrix_data_cache_timing_ms": {
+          "axes": 384.0,
+          "layout": 77.1,
+          "scan": 599.2,
+          "derived": 111.8,
+          "flush_close": 14.5,
+          "total_before_publish": 1189.2
+        },
+        "worker": {
+          "pid": 19504,
+          "peak_rss_bytes": 402804736,
+          "final_rss_bytes": 371511296,
+          "serialization_ms": 6.4,
+          "serialized_result_bytes": 659538,
+          "task_elapsed_ms": 10141.9,
+          "ipc_elapsed_ms": 10310.6,
+          "parent_rss_before_bytes": 657178624,
+          "parent_rss_after_worker_exit_bytes": 658477056,
+          "worker_exitcode": 0,
+          "worker_exit_forcibly": false
+        }
+      },
+      "benchmark": {
+        "symbols": 300,
+        "avg_active": 298.65365853658534,
+        "active_equal_weight_return": -0.016058723023613775,
+        "union_buy_hold_avg": 0.6205332378002206,
+        "csi300_return": -0.23955854813111577,
+        "note": "生效成员等权买入持有；active_equal_weight_return 为日频再平衡对照。",
+        "avg_return": 0.0788153165104559,
+        "active_buy_hold_avg": 0.0788153165104559,
+        "positive": null,
+        "median_return": null
+      },
+      "data": null
+    },
+    {
+      "name": "2024_2026",
+      "start": "2024-01-02",
+      "end": "2026-12-04",
+      "run_id": "42a5c5e865",
+      "stats": {
+        "total_return": 0.0437,
+        "annual_return": 0.0154,
+        "max_drawdown": -0.143,
+        "sharpe": 0.2,
+        "sortino": 0.31,
+        "calmar": 0.11,
+        "win_rate": 0.26,
+        "profit_factor": 3.17,
+        "n_trades": 300,
+        "avg_pnl": 0.0019,
+        "avg_win": 0.0701,
+        "avg_loss": 0.0221,
+        "best": 0.4167,
+        "worst": -0.0513,
+        "median_pnl": -0.0133,
+        "avg_holding_days": 9.5,
+        "final_equity": 1043738.48,
+        "initial_capital": 1000000.0,
+        "avg_exposure": 0.3845,
+        "max_exposure": 0.95,
+        "mc_maxdd_p50": -0.6179,
+        "mc_maxdd_p95": -0.8405,
+        "execution": {
+          "buy_invalid_price": 0,
+          "buy_suspended": 0,
+          "buy_limit_up": 0,
+          "buy_no_slot": 30,
+          "buy_cash": 0,
+          "buy_lot_size": 0,
+          "buy_same_day_reentry": 1,
+          "buy_exposure": 0,
+          "buy_score_filter": 0,
+          "sell_invalid_price": 0,
+          "sell_suspended": 0,
+          "sell_limit_down": 0,
+          "pending_exit": 0
+        },
+        "pending_exit_positions": 0,
+        "market_matrix_shape": [
+          708,
+          431
+        ],
+        "market_matrix_bytes": 13740156,
+        "timing_ms": {
+          "load_panel": 679.3,
+          "market_data_matrix_build": 0.0,
+          "market_data_direct_load": 679.3,
+          "strategy_signals": 350.8,
+          "filter_score": 12.3,
+          "signals_score": 810.7,
+          "matrix_build": 8.2,
+          "simulate": 64.5,
+          "statistics": 10.4,
+          "total": 1601.1
+        },
+        "panel_rows": 34290,
+        "panel_columns": 13,
+        "feature_columns": 13,
+        "full_feature_fallback": false,
+        "execution_backend": "matrix_native",
+        "selection": {
+          "strategy_matches": 765,
+          "entry_candidates": 765,
+          "entry_trigger_filtered": 0,
+          "entry_trigger_enabled": false
+        },
+        "shared_market_data": false,
+        "matrix_data_cache_hit": true,
+        "matrix_data_cache_status": "covering",
+        "matrix_data_cache_timing_ms": {
+          "axes": 384.0,
+          "layout": 77.1,
+          "scan": 599.2,
+          "derived": 111.8,
+          "flush_close": 14.5,
+          "total_before_publish": 1189.2
+        },
+        "worker": {
+          "pid": 12460,
+          "peak_rss_bytes": 372383744,
+          "final_rss_bytes": 357715968,
+          "serialization_ms": 4.5,
+          "serialized_result_bytes": 372603,
+          "task_elapsed_ms": 9623.6,
+          "ipc_elapsed_ms": 9777.7,
+          "parent_rss_before_bytes": 638930944,
+          "parent_rss_after_worker_exit_bytes": 639643648,
+          "worker_exitcode": 0,
+          "worker_exit_forcibly": false
+        }
+      },
+      "benchmark": {
+        "symbols": 300,
+        "avg_active": 298.14830508474574,
+        "active_equal_weight_return": 0.19437927910397423,
+        "union_buy_hold_avg": 0.3205153036462683,
+        "csi300_return": 0.1829222016540395,
+        "note": "生效成员等权买入持有；active_equal_weight_return 为日频再平衡对照。",
+        "avg_return": 0.16791445075876799,
+        "active_buy_hold_avg": 0.16791445075876799,
+        "positive": null,
+        "median_return": null
+      },
+      "data": null
+    }
+  ],
+  "excluded_splits": [
+    {
+      "name": "2021_2023",
+      "reason": "历史行情逐日覆盖不足，矩阵仅 46 只，结果不纳入",
+      "market_matrix_shape": [
+        726,
+        46
+      ]
+    }
+  ],
+  "notes": [
+    "动态成员按最近一次快照生效；已调出/退市后不再新开仓，已有持仓按 MA20 退出。",
+    "评分只用 60/20 日动量，不用换手率，避免历史股本缺失造成的成分覆盖偏差。",
+    "全周期与 2024-2026 使用中性基础过滤（不做当前市值/成交额/ST 过滤）。",
+    "基准为生效成员等权买入持有，不使用事后并集。"
+  ]
+}
