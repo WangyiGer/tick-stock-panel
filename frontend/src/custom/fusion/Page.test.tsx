@@ -190,6 +190,9 @@ it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
         stop_loss: 1400,
         take_profit: 1800,
         opened_date: '2026-11-01',
+        market_price: 1600,
+        market_value: 160000,
+        market_date: '2026-12-04',
       }],
     },
   }
@@ -204,6 +207,8 @@ it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
   expect(host.textContent).toContain('贵州茅台')
   expect(host.textContent).toContain('600519.SH')
   expect(host.textContent).toContain('1500.00')
+  expect(host.textContent).toContain('现价 1600.00')
+  expect(host.textContent).toContain('16.00 万')
 
   const cashBar = host.querySelector<HTMLElement>('.fusion-split-cash')
   const posBar = host.querySelector<HTMLElement>('.fusion-split-pos')

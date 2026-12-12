@@ -42,6 +42,9 @@ interface Position {
   stop_loss: number | null
   take_profit: number | null
   opened_date: string | null
+  market_price?: number | null
+  market_value?: number | null
+  market_date?: string | null
 }
 
 interface TradePlan {
@@ -982,9 +985,12 @@ export function FusionPage() {
                     <div className="fusion-position-metrics">
                       <span>数量 <b>{fmtNum(position.shares)}</b></span>
                       <span>成本 <b>{fmtPrice(position.cost_price)}</b></span>
+                      <span>现价 <b>{fmtPrice(position.market_price)}</b></span>
+                      <span>市值 <b>{fmtWan(position.market_value)}</b></span>
                       <span>止损 <b className="text-bear">{fmtPrice(position.stop_loss)}</b></span>
                       <span>止盈 <b className="text-bull">{fmtPrice(position.take_profit)}</b></span>
                       <span>开仓 <b>{fmtDate(position.opened_date)}</b></span>
+                      {position.market_date && <span>行情日 <b>{position.market_date}</b></span>}
                     </div>
                   </div>
                 ))}

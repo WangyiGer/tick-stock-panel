@@ -38,7 +38,7 @@ def _seed(tmp_path: Path) -> None:
         data / "real_market.db",
         """
         create table market_universe (stock_code text, stock_name text, is_index integer);
-        create table market_kline (stock_code text, trade_date text);
+        create table market_kline (stock_code text, trade_date text, close real);
         create table market_valuation (stock_code text, trade_date text);
         create table market_announcement (stock_code text, announce_date text);
         create table market_news (title text);
@@ -46,8 +46,10 @@ def _seed(tmp_path: Path) -> None:
           ('000001.SZ', '平安银行', 0),
           ('000002.SZ', '万科A', 0),
           ('000001.SH', '上证指数', 1);
-        insert into market_kline values ('000001.SZ', '2026-12-03'),
-          ('000001.SZ', '2026-12-04'), ('000002.SZ', '2026-12-04');
+        insert into market_kline values
+          ('000001.SZ', '2026-12-03', 10.4),
+          ('000001.SZ', '2026-12-04', 10.8),
+          ('000002.SZ', '2026-12-04', 8.2);
         insert into market_valuation values ('000001.SZ', '2026-12-04');
         insert into market_announcement values ('000001.SZ', '2026-12-04');
         insert into market_news values ('测试新闻');
@@ -111,6 +113,8 @@ def test_sym_normalizes_common_forms():
     assert fusion._sym("000001") == "000001.SZ"
     assert fusion._sym("830799") == "830799.BJ"
     assert fusion._sym("") == ""
+    assert fusion._raw_code("600519.SH") == "sh600519"
+    assert fusion._raw_code("000001") == "sz000001"
 
 
 def test_real_market_and_research_summaries(source_dir: Path):
@@ -148,6 +152,10 @@ def test_stock_monitor_marks_demo_account_and_escalates_risk(source_dir: Path):
     assert monitor["risk_level"] == "danger"
     assert monitor["risk_alert_count"] == 2
     assert monitor["open_position_count"] == 1
+    position = monitor["open_positions"][0]
+    assert position["market_price"] == 10.8
+    assert position["market_value"] == 10800
+    assert position["market_date"] == "2026-12-04"
     assert monitor["trade_plan_count"] == 1
     assert monitor["trade_plans"][0]["name"] == "600519.SH"
     assert "演示账户" in monitor["cash_note"]

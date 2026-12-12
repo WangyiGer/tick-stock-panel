@@ -60,6 +60,15 @@ def _sym(raw: str) -> str:
     return f"{low}.SZ"
 
 
+def _raw_code(raw: str) -> str:
+    """把 600519.SH 还原成 real_market 的 sh600519 口径。"""
+    s = _sym(raw)
+    if "." in s:
+        code, exchange = s.split(".", 1)
+        return f"{exchange.lower()}{code}"
+    return s.lower()
+
+
 def _one(con: sqlite3.Connection, sql: str, default=None):
     try:
         row = con.execute(sql).fetchone()
@@ -175,11 +184,10 @@ def _build_stock_monitor() -> dict:
                     "stop_loss": r["stop_loss"],
                     "take_profit": r["take_profit"],
                     "opened_date": r["opened_date"],
+                    "market_price": None,
+                    "market_value": None,
+                    "market_date": None,
                 })
-            for item in positions:
-                item["market_price"] = None
-                item["market_value"] = None
-
             plans = []
             real_names = {}
             try:
@@ -189,6 +197,26 @@ def _build_stock_monitor() -> dict:
                         _sym(r["stock_code"]): (r["stock_name"] or "").strip()
                         for r in real.execute("select stock_code,stock_name from market_universe")
                     }
+                    # 持仓现价按 real_market 最新日线回填；同时兼容 sh600519 与 600519.SH 两种代码口径。
+                    for item in positions:
+                        if not item["symbol"]:
+                            continue
+                        codes = sorted({item["symbol"], _raw_code(item["symbol"])})
+                        placeholders = ",".join("?" for _ in codes)
+                        try:
+                            quote = real.execute(
+                                f"select trade_date,close from market_kline "
+                                f"where stock_code in ({placeholders}) and close is not null "
+                                f"order by trade_date desc limit 1",
+                                codes,
+                            ).fetchone()
+                        except Exception:
+                            quote = None
+                        if quote and quote["close"] is not None:
+                            price = float(quote["close"])
+                            item["market_price"] = price
+                            item["market_date"] = quote["trade_date"]
+                            item["market_value"] = price * float(item["shares"] or 0)
                 finally:
                     real.close()
             except Exception:
