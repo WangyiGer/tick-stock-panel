@@ -7,6 +7,10 @@ import { QK } from '@/lib/queryKeys'
 import type { FrontendSlotContextMap, FrontendSlotRegistration } from '@/extensions/types'
 import type { Props } from './StockPreviewDialogContent'
 
+// E 盘机械盘并发跑全量用例时，首次加载组件图可能超过默认 5s；
+// 单独放宽该文件的超时，避免把磁盘 I/O 抖动误判成功能回归。
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
+
 vi.mock('./StockPanel', () => ({
   getDefaultRange: () => ({ start: '2025-01-01', end: '2025-06-30' }),
   StockPanel: ({ symbol, dateRange, infoBarOnly }: {
