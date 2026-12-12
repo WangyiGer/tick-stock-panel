@@ -5,6 +5,8 @@ import sqlite3
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from app.custom import stock_monitor_fusion as fusion
 
@@ -165,3 +167,37 @@ def test_missing_databases_fail_soft_with_path(tmp_path: Path, monkeypatch: pyte
     assert "research_long.db" in research["error"]
     assert monitor["ok"] is False
     assert "stock_monitor.db" in monitor["error"]
+
+
+def test_overview_route_keeps_custom_api_prefix(monkeypatch: pytest.MonkeyPatch):
+    # 只验证扩展路由前缀与 JSON 出口，不读真实库；同理屏蔽 setup 的首屏预热线程。
+    monkeypatch.setattr(fusion, "_overview", lambda: {"ok": True, "source": "test"})
+    app = FastAPI()
+
+    class _Registrar:
+        def include_router(self, router) -> None:
+            app.include_router(router)
+
+    fusion.setup(_Registrar())
+    with TestClient(app) as client:
+        response = client.get("/api/custom/stock-monitor/overview")
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "source": "test"}
+
+
+def test_backfill_rejects_out_of_range_start():
+    app = FastAPI()
+
+    class _Registrar:
+        def include_router(self, router) -> None:
+            app.include_router(router)
+
+    fusion.setup(_Registrar())
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/custom/stock-monitor/backfill", json={"start": "2009-12-31"}
+        )
+
+    assert response.status_code == 400
+    assert "允许范围" in response.json()["detail"]
