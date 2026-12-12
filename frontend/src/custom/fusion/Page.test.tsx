@@ -206,6 +206,7 @@ it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
   expect(host.textContent).toContain('持仓市值≈ 30.00 万')
   expect(host.textContent).toContain('50.0%')
   expect(host.textContent).toContain('持仓明细 · OPEN POSITIONS')
+  expect(host.textContent).toContain('1 笔 · 浮盈 +1.00 万')
   expect(host.textContent).toContain('贵州茅台')
   expect(host.textContent).toContain('600519.SH')
   expect(host.textContent).toContain('1500.00')

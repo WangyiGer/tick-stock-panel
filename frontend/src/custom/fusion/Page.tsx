@@ -809,6 +809,11 @@ export function FusionPage() {
     ? Math.max(0, sm.total_equity - sm.cash)
     : null
   const positionRatio = cashRatio != null ? 100 - cashRatio : null
+  const openPositions = sm.open_positions ?? []
+  const positionsPnl = openPositions.length > 0
+    && openPositions.every((position) => position.unrealized_pnl != null)
+    ? openPositions.reduce((sum, position) => sum + (position.unrealized_pnl ?? 0), 0)
+    : null
 
   return (
     <div className="fusion-page">
@@ -1003,9 +1008,11 @@ export function FusionPage() {
               <div className="fusion-positions">
                 <div className="fusion-positions-head">
                   <span>持仓明细 · OPEN POSITIONS</span>
-                  <span>{sm.open_position_count} 笔</span>
+                  <span className={positionsPnl == null ? undefined : positionsPnl >= 0 ? 'text-bull' : 'text-bear'}>
+                    {sm.open_position_count} 笔{positionsPnl != null ? ` · 浮盈 ${fmtSignedWan(positionsPnl)}` : ''}
+                  </span>
                 </div>
-                {(sm.open_positions ?? []).map((position) => (
+                {openPositions.map((position) => (
                   <div className="fusion-position-row" key={position.id}>
                     <div className="fusion-position-id">
                       <strong>{position.name}</strong>
