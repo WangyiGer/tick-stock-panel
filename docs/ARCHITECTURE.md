@@ -33,11 +33,11 @@ TSP 的默认形态是「单机自托管」：一个 Python 进程持有全部�
 | 边界计算 | pandas | 2.2+ | 只在 BacktestService 边界使用，不进入主数据流 |
 | 调度 | APScheduler | 3.10+ | 每日管道、扩展表拉取、财务同步 |
 | 数据源 | tickflow SDK、tdxaidata | 0.1.23 / 1.2.2 | 基准行情与通达信原生 TCP 客户端 |
-| 前端框架 | React + TypeScript | 18.3 / 5.5 | 页面与组件，全部路由 lazy 加载 |
+| 前端框架 | React + TypeScript | 18.3 / 5.9 | 页面与组件，全部路由 lazy 加载 |
 | 构建 | Vite + pnpm | 5.4 / 9.10 | tsc -b && vite build，产物给 FastAPI 挂载 |
 | 样式 | Tailwind CSS | 3.4 | 原子类 + HSL 主题变量（html.dark 一套 token） |
-| 路由与请求 | React Router + TanStack Query | 6.26 / 5.104 | 路由分割；查询缓存持久化、5 秒 staleTime、401 统一跳登录 |
-| 图表 | ECharts + lightweight-charts | 5.5 / 5.2.1 | 面板块图与 K 线；ECharts 按需注册（core + 实际用到的图表/组件），配合路由 lazy 控制体积 |
+| 路由与请求 | React Router + TanStack Query | 7.18 / 5.104 | 路由分割；查询缓存持久化、5 秒 staleTime、401 统一跳登录 |
+| 图表 | ECharts + lightweight-charts | 6.1 / 5.2.1 | 面板块图与 K 线；ECharts 按需注册（core + 实际用到的图表/组件），配合路由 lazy 控制体积 |
 | 交互 | dnd-kit、react-grid-layout、framer-motion | 6.3 / 2.2 / 11.5 | 看板拖拽、悬浮球、过渡动画 |
 | 桌面与打包 | pywebview、PyInstaller | 可选 extra | Windows / macOS 安装包 |
 
@@ -116,7 +116,7 @@ DataStore 是唯一存储入口，数据目录按资产类型分区，全部是 
 
 ## 6. 质量、运维与扩展
 
-启动过程用 startup_diagnostics 给每个阶段计时，慢在哪一步直接写日志；后端日志滚动到 data/logs/backend.log，桌面版另写 desktop.log。健康检查走 /health 与 /api/health，不经过认证。数据侧有完整性自检、停机缺口修复、每日健康校验；升级侧有 upgrade_guard 备份用户改过的程序文件，config_backup 导出配置。CI 守四道门：后端 pytest 全量、前端 ESLint 静态检查、前端 vitest 全量、构建产物体积预算（最大 chunk / 首屏入口 / JS 总量）。
+启动过程用 startup_diagnostics 给每个阶段计时，慢在哪一步直接写日志；后端日志滚动到 data/logs/backend.log，桌面版另写 desktop.log。健康检查走 /health 与 /api/health，不经过认证。数据侧有完整性自检、停机缺口修复、每日健康校验；升级侧有 upgrade_guard 备份用户改过的程序文件，config_backup 导出配置。CI 守四道门：后端 pytest 全量、前端 ESLint 静态检查、前端 vitest 全量、构建产物体积预算（最大 chunk / 首屏入口 / JS 总量）。前端生产依赖另做安全审计：`pnpm audit --prod --registry=https://registry.npmjs.org` 当前无已知漏洞；ECharts 升到 6.1.0 修复图表 XSS，React Router 升到 7.18.7 修复 ReDoS 与开放重定向。
 
 ### 6.1 三个常用扩展点
 

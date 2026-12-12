@@ -34,7 +34,7 @@ it('labels missing names while preserving codes, names and stock navigation', as
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   try {
     await act(async () => root.render(<QueryClientProvider client={client}>
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LimitUpLadder /></MemoryRouter>
+      <MemoryRouter><LimitUpLadder /></MemoryRouter>
     </QueryClientProvider>))
     expect(host.querySelectorAll('[title="名称数据缺失，请同步标的信息"]')).toHaveLength(3)
     expect(host.textContent).toContain('东方环宇')
