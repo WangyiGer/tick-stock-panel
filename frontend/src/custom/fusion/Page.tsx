@@ -45,6 +45,8 @@ interface Position {
   market_price?: number | null
   market_value?: number | null
   market_date?: string | null
+  unrealized_pnl?: number | null
+  unrealized_pnl_pct?: number | null
 }
 
 interface TradePlan {
@@ -292,6 +294,16 @@ function fmtPct(v: number | null | undefined): string {
 function fmtPrice(v: number | null | undefined): string {
   if (v == null || Number.isNaN(v)) return '—'
   return v.toFixed(2)
+}
+
+function fmtSignedWan(v: number | null | undefined): string {
+  if (v == null || Number.isNaN(v)) return '—'
+  return `${v >= 0 ? '+' : '-'}${(Math.abs(v) / 10000).toFixed(2)} 万`
+}
+
+function fmtSignedPct(v: number | null | undefined): string {
+  if (v == null || Number.isNaN(v)) return '—'
+  return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`
 }
 
 function fmtRatioPct(v: number | null | undefined): string {
@@ -987,6 +999,8 @@ export function FusionPage() {
                       <span>成本 <b>{fmtPrice(position.cost_price)}</b></span>
                       <span>现价 <b>{fmtPrice(position.market_price)}</b></span>
                       <span>市值 <b>{fmtWan(position.market_value)}</b></span>
+                      <span>浮盈 <b className={position.unrealized_pnl == null ? 'text-muted' : position.unrealized_pnl >= 0 ? 'text-bull' : 'text-bear'}>{fmtSignedWan(position.unrealized_pnl)}</b></span>
+                      <span>收益率 <b className={position.unrealized_pnl_pct == null ? 'text-muted' : position.unrealized_pnl_pct >= 0 ? 'text-bull' : 'text-bear'}>{fmtSignedPct(position.unrealized_pnl_pct)}</b></span>
                       <span>止损 <b className="text-bear">{fmtPrice(position.stop_loss)}</b></span>
                       <span>止盈 <b className="text-bull">{fmtPrice(position.take_profit)}</b></span>
                       <span>开仓 <b>{fmtDate(position.opened_date)}</b></span>

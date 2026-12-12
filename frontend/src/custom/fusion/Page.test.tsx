@@ -193,6 +193,8 @@ it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
         market_price: 1600,
         market_value: 160000,
         market_date: '2026-12-04',
+        unrealized_pnl: 10000,
+        unrealized_pnl_pct: 6.6667,
       }],
     },
   }
@@ -209,6 +211,8 @@ it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
   expect(host.textContent).toContain('1500.00')
   expect(host.textContent).toContain('现价 1600.00')
   expect(host.textContent).toContain('16.00 万')
+  expect(host.textContent).toContain('浮盈 +1.00 万')
+  expect(host.textContent).toContain('收益率 +6.67%')
 
   const cashBar = host.querySelector<HTMLElement>('.fusion-split-cash')
   const posBar = host.querySelector<HTMLElement>('.fusion-split-pos')

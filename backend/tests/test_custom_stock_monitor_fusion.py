@@ -156,6 +156,8 @@ def test_stock_monitor_marks_demo_account_and_escalates_risk(source_dir: Path):
     assert position["market_price"] == 10.8
     assert position["market_value"] == 10800
     assert position["market_date"] == "2026-12-04"
+    assert position["unrealized_pnl"] == pytest.approx(300)
+    assert round(position["unrealized_pnl_pct"], 2) == 2.86
     assert monitor["trade_plan_count"] == 1
     assert monitor["trade_plans"][0]["name"] == "600519.SH"
     assert "演示账户" in monitor["cash_note"]

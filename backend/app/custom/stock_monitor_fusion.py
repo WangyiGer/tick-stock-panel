@@ -187,6 +187,8 @@ def _build_stock_monitor() -> dict:
                     "market_price": None,
                     "market_value": None,
                     "market_date": None,
+                    "unrealized_pnl": None,
+                    "unrealized_pnl_pct": None,
                 })
             plans = []
             real_names = {}
@@ -214,9 +216,14 @@ def _build_stock_monitor() -> dict:
                             quote = None
                         if quote and quote["close"] is not None:
                             price = float(quote["close"])
+                            shares = float(item["shares"] or 0)
                             item["market_price"] = price
                             item["market_date"] = quote["trade_date"]
-                            item["market_value"] = price * float(item["shares"] or 0)
+                            item["market_value"] = price * shares
+                            cost = float(item["cost_price"]) if item["cost_price"] is not None else None
+                            if cost and cost > 0:
+                                item["unrealized_pnl"] = (price - cost) * shares
+                                item["unrealized_pnl_pct"] = (price / cost - 1) * 100
                 finally:
                     real.close()
             except Exception:
