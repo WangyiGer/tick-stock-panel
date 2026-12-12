@@ -172,3 +172,37 @@ it('接口失败时展示可重试的错误状态', async () => {
   expect(host.textContent).toContain('联动接口 HTTP 500')
   expect([...host.querySelectorAll('button')].some((button) => button.textContent?.includes('重试'))).toBe(true)
 })
+
+it('现金与持仓占比按当前权益计算，不写死 100%', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const mixedOverview = {
+    ...overview,
+    stock_monitor: {
+      ...overview.stock_monitor,
+      cash: 300000,
+      open_position_count: 1,
+      open_positions: [{
+        id: 1,
+        symbol: '600519.SH',
+        name: '贵州茅台',
+        shares: 100,
+        cost_price: 1500,
+        stop_loss: 1400,
+        take_profit: 1800,
+        opened_date: '2026-11-01',
+      }],
+    },
+  }
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(mixedOverview))))
+
+  const host = await renderPage()
+  await waitForText(host, '现金占比 50.0%')
+
+  expect(host.textContent).toContain('持仓市值 30.00 万')
+  expect(host.textContent).toContain('50.0%')
+
+  const cashBar = host.querySelector<HTMLElement>('.fusion-split-cash')
+  const posBar = host.querySelector<HTMLElement>('.fusion-split-pos')
+  expect(cashBar?.style.width).toBe('50%')
+  expect(posBar?.style.width).toBe('50%')
+})

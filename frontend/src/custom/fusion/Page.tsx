@@ -770,6 +770,14 @@ export function FusionPage() {
   const playbookRow = REGIME_PLAYBOOK.find((item) => item.states.includes(rg.latest?.state || ''))
   const regimeCap = rg.ok ? (playbookRow?.cap ?? '—') : '—'
   const alertItems = (sm.risk_alerts || []).slice(0, 3)
+  // 权益快照已包含持仓市值；现金占比按现金/总权益计算，不能写死 100%。
+  const cashRatio = sm.cash != null && sm.total_equity != null && sm.total_equity > 0
+    ? Math.max(0, Math.min(100, (sm.cash / sm.total_equity) * 100))
+    : null
+  const positionValue = sm.cash != null && sm.total_equity != null
+    ? Math.max(0, sm.total_equity - sm.cash)
+    : null
+  const positionRatio = cashRatio != null ? 100 - cashRatio : null
 
   return (
     <div className="fusion-page">
@@ -928,17 +936,22 @@ export function FusionPage() {
                 <Tag tone={sm.open_position_count ? 'warn' : 'good'}>
                   {sm.open_position_count ? `${sm.open_position_count} 笔持仓` : '当前空仓'}
                 </Tag>
-                <span className="text-[9px] text-muted">现金占比 100%</span>
+                <span className="text-[9px] text-muted">
+                  现金占比 {cashRatio != null ? `${cashRatio.toFixed(1)}%` : '—'}
+                </span>
               </div>
             </div>
 
             <div className="fusion-split" aria-label="现金与持仓占比">
-              <div className="fusion-split-cash" style={{ width: '100%' }} />
-              <div className="fusion-split-pos" style={{ width: '0%' }} />
+              <div className="fusion-split-cash" style={{ width: `${cashRatio ?? 0}%` }} />
+              <div className="fusion-split-pos" style={{ width: `${positionRatio ?? 0}%` }} />
             </div>
             <div className="mt-1.5 flex justify-between text-[8px] text-muted">
-              <span>现金 {fmtWan(sm.cash)}</span>
-              <span>持仓市值 —</span>
+              <span>现金 {fmtWan(sm.cash)}{cashRatio != null ? ` · ${cashRatio.toFixed(1)}%` : ''}</span>
+              <span>
+                持仓市值 {fmtWan(positionValue)}
+                {positionRatio != null ? ` · ${positionRatio.toFixed(1)}%` : ''}
+              </span>
             </div>
 
             <div className="fusion-mini-grid">
