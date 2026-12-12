@@ -740,11 +740,18 @@ export function FusionPage() {
     )
   }
 
-  const rm = data.real_market
-  const rs = data.research
-  const sm = data.stock_monitor
-  const rg = data.regime
-  const bt = data.backtest
+  const rm = data.real_market ?? ({} as RealMarket)
+  const rs = data.research ?? ({} as Research)
+  const sm = data.stock_monitor ?? ({} as StockMonitor)
+  const rg = data.regime ?? ({} as RegimeData)
+  const bt = data.backtest ?? ({} as BacktestData)
+  const sourceErrors = [
+    !rm.ok ? `TSP 行情：${rm.error || '不可读'}` : '',
+    !rs.ok ? `研究库：${rs.error || '不可读'}` : '',
+    !sm.ok ? `stock-monitor：${sm.error || '不可读'}` : '',
+    !rg.ok ? `市场环境：${rg.error || '不可读'}` : '',
+    !bt.ok ? `回测：${bt.error || '不可读'}` : '',
+  ].filter(Boolean)
   const latestBt = bt.featured ?? bt.latest
   const comparison = bt.comparison ?? []
   const combinedUniverse = rm.combined_universe ?? rm.universe
@@ -779,7 +786,7 @@ export function FusionPage() {
   const dynamic2024 = dynamic?.splits.find((s) => s.name === '2024_2026')
   const dynamicExcluded = dynamic?.excluded_splits?.[0]
 
-  const regimeDistribution = [...rg.distribution].sort(
+  const regimeDistribution = [...(rg.distribution ?? [])].sort(
     (a, b) => REGIME_ORDER.indexOf(a.state as typeof REGIME_ORDER[number])
       - REGIME_ORDER.indexOf(b.state as typeof REGIME_ORDER[number]),
   )
@@ -892,10 +899,10 @@ export function FusionPage() {
           />
           <KpiCard
             label="市场环境"
-            value={rg.ok ? rg.latest.label : '未计算'}
-            hint={rg.ok ? <>评分 <strong>{rg.latest.score ?? '—'} / 100</strong> · {rg.strong_only_allowed ? '允许开新仓' : '暂停开新仓'}</> : '请先运行数据管道'}
+            value={rg.ok ? (rg.latest?.label ?? '未计算') : '未计算'}
+            hint={rg.ok ? <>评分 <strong>{rg.latest?.score ?? '—'} / 100</strong> · {rg.strong_only_allowed ? '允许开新仓' : '暂停开新仓'}</> : '请先运行数据管道'}
             icon={Gauge}
-            tone={rg.ok ? (rg.latest.state === 'strong' || rg.latest.state === 'lean_strong' ? 'text-bull' : rg.latest.state === 'weak' ? 'text-bear' : 'text-foreground') : 'text-muted'}
+            tone={rg.ok ? (rg.latest?.state === 'strong' || rg.latest?.state === 'lean_strong' ? 'text-bull' : rg.latest?.state === 'weak' ? 'text-bear' : 'text-foreground') : 'text-muted'}
           />
         </div>
 
@@ -923,6 +930,16 @@ export function FusionPage() {
             <span className="fusion-action-note">快照 {fmtDate(sm.equity_date)} · {sm.demo_mode ? '非实盘' : '本地只读'}</span>
           </div>
         </div>
+
+        {sourceErrors.length > 0 && (
+          <div className="fusion-callout fusion-callout-warn" role="alert">
+            <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />
+            <div className="min-w-0">
+              <strong>部分数据源不可读</strong>
+              <span> {sourceErrors.join('；')}。页面其余区块仍可查看，但相关数字不能视为完整快照。</span>
+            </div>
+          </div>
+        )}
 
         <div className="fusion-main-grid">
           <Panel className="fusion-span-7">
@@ -982,13 +999,13 @@ export function FusionPage() {
               </span>
             </div>
 
-            {sm.open_positions.length > 0 && (
+            {(sm.open_positions?.length ?? 0) > 0 && (
               <div className="fusion-positions">
                 <div className="fusion-positions-head">
                   <span>持仓明细 · OPEN POSITIONS</span>
                   <span>{sm.open_position_count} 笔</span>
                 </div>
-                {sm.open_positions.map((position) => (
+                {(sm.open_positions ?? []).map((position) => (
                   <div className="fusion-position-row" key={position.id}>
                     <div className="fusion-position-id">
                       <strong>{position.name}</strong>

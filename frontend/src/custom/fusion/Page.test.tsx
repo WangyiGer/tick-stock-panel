@@ -272,3 +272,19 @@ it('多交易计划时提示只展示最新一条', async () => {
 
   expect(host.textContent).toContain('当前只展示最新一条计划')
 })
+
+it('stock-monitor 不可读时页面不崩，并显示数据源警告', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const brokenOverview = {
+    ...overview,
+    stock_monitor: { ok: false, error: 'stock_monitor.db 缺失' },
+  }
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(brokenOverview))))
+
+  const host = await renderPage()
+  await waitForText(host, '部分数据源不可读')
+
+  expect(host.textContent).toContain('stock_monitor.db 缺失')
+  expect(host.textContent).toContain('账户与风控')
+  expect(host.textContent).toContain('页面其余区块仍可查看')
+})
