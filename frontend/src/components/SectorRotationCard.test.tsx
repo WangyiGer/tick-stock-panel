@@ -17,10 +17,12 @@ const chart = vi.hoisted(() => ({
   on: vi.fn(), off: vi.fn(), setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(),
   isDisposed: () => false, getDom: () => null, group: '',
 }))
-vi.mock('echarts', () => ({
-  init: () => chart,
-  getInstanceByDom: () => null,
-  connect: vi.fn(),
+vi.mock('../lib/echarts', () => ({
+  echarts: {
+    init: () => chart,
+    getInstanceByDom: () => null,
+    connect: vi.fn(),
+  },
 }))
 vi.mock('@/lib/theme', () => ({
   useChartTheme: () => ({

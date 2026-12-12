@@ -16,7 +16,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import * as echarts from 'echarts'
+import { echarts, type ECharts } from '../lib/echarts'
+import type { EChartsOption } from 'echarts'
 import { Activity, Database, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { api, type SectorRotationSector } from '@/lib/api'
 import { QK } from '@/lib/queryKeys'
@@ -200,7 +201,7 @@ function isMarketSessionNow(): boolean {
 }
 
 function useEChart(
-  option: echarts.EChartsOption | null,
+  option: EChartsOption | null,
   events?: {
     onMouseOver?: (params: HeatEventParams) => void
     onMouseOut?: (params: HeatEventParams) => void
@@ -211,7 +212,7 @@ function useEChart(
   reviveKey?: string | number,
 ) {
   const ref = useRef<HTMLDivElement>(null)
-  const instRef = useRef<echarts.ECharts | null>(null)
+  const instRef = useRef<ECharts | null>(null)
   const eventsRef = useRef(events)
   eventsRef.current = events
   useEffect(() => {
@@ -477,7 +478,7 @@ export function SectorRotationCard({ kind }: { kind: 'concept' | 'industry' }) {
   const chartTheme = useChartTheme()
 
   // 展示图 (trend): 每个展示板块一条累计涨幅走势线, y = 桶内涨幅均值 (右轴 %)
-  const trendOption = useMemo<echarts.EChartsOption | null>(() => {
+  const trendOption = useMemo<EChartsOption | null>(() => {
     const heatSeries = data?.series
     if (!heatSeries || !heatSeries.sectors.length || !heatSeries.buckets.length) return null
     const winBuckets = heatSeries.buckets.slice(startCol)
@@ -643,7 +644,7 @@ export function SectorRotationCard({ kind }: { kind: 'concept' | 'industry' }) {
   }, displayMode)
 
   // 展示图 (heatmap): 行 = 展示板块, 色 = 该桶板块涨幅 (红涨绿跌)
-  const heatOption = useMemo<echarts.EChartsOption | null>(() => {
+  const heatOption = useMemo<EChartsOption | null>(() => {
     const heatSeries = data?.series
     if (!heatSeries || !heatSeries.sectors.length || !heatSeries.buckets.length) return null
     const names = displayNames.slice(0, heatRows)
@@ -784,7 +785,7 @@ export function SectorRotationCard({ kind }: { kind: 'concept' | 'industry' }) {
   // 领涨易主时点以 markPoint 圆点+板块名标注: 圆点颜色与走势线同源 (colorForSector,
   // 上下两图同一板块同色), 强度改由圆点大小表达 — 最强 3 次大点 / 最弱 2 次小点
   // (line series 设 symbol:'none' 后 data item 的 symbol 不生效, 只能走 markPoint)
-  const chartOption = useMemo<echarts.EChartsOption | null>(() => {
+  const chartOption = useMemo<EChartsOption | null>(() => {
     if (!timeline.length) return null
     const winBuckets = timeline.slice(startCol).map(point => point.time)
     if (!winBuckets.length) return null

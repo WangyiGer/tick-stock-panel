@@ -63,6 +63,12 @@ jobs:
       - name: 构建 (tsc + vite)
         run: pnpm build
 
+      - name: 体积预算
+        run: pnpm check:bundle
+
+      - name: 前端单元测试
+        run: pnpm test
+
   windows-mining-lock:
     name: Windows mining lock recovery
     runs-on: windows-latest

@@ -9,7 +9,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import * as echarts from 'echarts'
+import { echarts, type ECharts } from '../lib/echarts'
+import type { EChartsOption } from 'echarts'
 import {
   Activity, RefreshCw, Loader2, Gauge, TrendingUp, TrendingDown, Minus,
   Pencil, CalendarDays, Repeat, Rows3, LayoutGrid, Flame, Layers, Filter, X,
@@ -78,14 +79,14 @@ function isPresetKey(p: RangePreset, k: '1y' | '2y' | 'all'): boolean {
 
 // ── EChart hook ───────────────────────────────────────────
 function useEChart(
-  option: echarts.EChartsOption | null,
+  option: EChartsOption | null,
   deps: unknown[],
-  onReady?: (inst: echarts.ECharts | null) => void,
+  onReady?: (inst: ECharts | null) => void,
 ) {
   const ref = useRef<HTMLDivElement>(null)
-  const instRef = useRef<echarts.ECharts | null>(null)
+  const instRef = useRef<ECharts | null>(null)
   const observerRef = useRef<ResizeObserver | null>(null)
-  const appliedOptionRef = useRef<echarts.EChartsOption | null>(null)
+  const appliedOptionRef = useRef<EChartsOption | null>(null)
   useEffect(() => {
     const onResize = () => instRef.current?.resize()
     window.addEventListener('resize', onResize)
@@ -333,7 +334,7 @@ export function Regime() {
 
 
   // 阶段时间轴: 高度折线 + 2板以上宽度柱 + 晋级率曲线, 背景色带=情绪周期阶段
-  const phaseOption = useMemo<echarts.EChartsOption | null>(() => {
+  const phaseOption = useMemo<EChartsOption | null>(() => {
     if (rows.length === 0 || !hasPhaseData) return null
     const dates = rows.map(r => r.date)
     const heights = rows.map(r => r.max_consecutive)
@@ -468,7 +469,7 @@ export function Regime() {
       ],
     }
   }, [rows, days, ct, theme, hasPhaseData, selDate])
-  const [phaseChartInst, setPhaseChartInst] = useState<echarts.ECharts | null>(null)
+  const [phaseChartInst, setPhaseChartInst] = useState<ECharts | null>(null)
   const phaseChartRef = useEChart(phaseOption, [phaseOption, view], setPhaseChartInst)
   // 点击图表任意位置 → 选中最近的交易日 (zrender 级监听, 命中区为整个网格,
   // 不依赖细线/窄柱的精确点击); 点击图例/dataZoom 不在网格内, 自动忽略
@@ -487,7 +488,7 @@ export function Regime() {
   }, [phaseChartInst, phaseOption, rows])
 
   // 趋势图: 综合分主线 + 4 子维度曲线(可切换) + 状态背景色带 + 涨停数柱状
-  const trendOption = useMemo<echarts.EChartsOption | null>(() => {
+  const trendOption = useMemo<EChartsOption | null>(() => {
     if (rows.length === 0) return null
     const dates = rows.map(r => r.date)
     const scores = rows.map(r => r.score)
@@ -582,7 +583,7 @@ export function Regime() {
   const distribution = STATE_ORDER.map(state => states.data?.distribution.find(d => d.state === state))
     .filter((item): item is NonNullable<typeof item> => !!item)
   const distributionTotal = distribution.reduce((sum, item) => sum + item.count, 0)
-  const distributionOption = useMemo<echarts.EChartsOption | null>(() => {
+  const distributionOption = useMemo<EChartsOption | null>(() => {
     const items = states.data?.distribution ?? []
     if (!items.some(item => item.count > 0)) return null
     return {

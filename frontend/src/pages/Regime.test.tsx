@@ -12,21 +12,23 @@ const fixtures = vi.hoisted(() => ({
   resizes: [] as (() => void)[],
 }))
 
-vi.mock('echarts', () => ({
-  init: (dom: HTMLElement) => {
-    const instance = {
-      dom, option: null as any, disposed: false,
-      resize: vi.fn(),
-      setOption: vi.fn((option: any) => {
-        instance.option = { ...option, legend: { ...option.legend, selected: { ...option.legend?.selected } } }
-      }),
-      dispose: () => { instance.disposed = true },
-      isDisposed: () => instance.disposed,
-      getDom: () => dom,
-      getZr: () => instance.disposed ? null : { on: vi.fn(), off: vi.fn() },
-    }
-    fixtures.charts.push(instance)
-    return instance
+vi.mock('../lib/echarts', () => ({
+  echarts: {
+    init: (dom: HTMLElement) => {
+      const instance = {
+        dom, option: null as any, disposed: false,
+        resize: vi.fn(),
+        setOption: vi.fn((option: any) => {
+          instance.option = { ...option, legend: { ...option.legend, selected: { ...option.legend?.selected } } }
+        }),
+        dispose: () => { instance.disposed = true },
+        isDisposed: () => instance.disposed,
+        getDom: () => dom,
+        getZr: () => instance.disposed ? null : { on: vi.fn(), off: vi.fn() },
+      }
+      fixtures.charts.push(instance)
+      return instance
+    },
   },
 }))
 vi.mock('@/components/Toast', () => ({ toast: vi.fn() }))

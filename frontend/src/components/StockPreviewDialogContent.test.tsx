@@ -61,6 +61,11 @@ async function setup(slots: FrontendSlotRegistration[] = []) {
     </QueryClientProvider>)
   }
   await act(async () => render(first))
+  // 并行跑全量用例时机械盘/CPU 争用会让首屏 tab 晚一拍渲染；先等 tab 出现，
+  // 避免后续同步取按钮时偶发 "找不到按钮"。
+  await vi.waitFor(() => {
+    expect(host.querySelector('[role=tab]')).not.toBeNull()
+  })
   return (stock: Pick<Props, 'symbol' | 'name'>) => act(async () => render(stock))
 }
 
