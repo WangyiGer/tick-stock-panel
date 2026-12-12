@@ -1559,6 +1559,14 @@ export function FusionPage() {
                     </div>
                   </div>
                 </div>
+                {sm.trade_plan_count > 1 && (
+                  <div className="fusion-callout">
+                    <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />
+                    <span>
+                      当前只展示最新一条计划；另有 {sm.trade_plan_count - 1} 条未列出，完整清单见 stock-monitor 交易计划。
+                    </span>
+                  </div>
+                )}
                 {sm.demo_mode && (
                   <div className="fusion-callout fusion-callout-warn">
                     <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />

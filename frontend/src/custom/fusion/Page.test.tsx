@@ -243,3 +243,32 @@ it('真实台账现金与权益不一致时，把后端口径提示带到界面'
   expect(host.textContent).toContain('当前读取本地只读台账')
   expect(host.textContent).toContain('本地只读')
 })
+
+it('多交易计划时提示只展示最新一条', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const multiPlanOverview = {
+    ...overview,
+    stock_monitor: {
+      ...overview.stock_monitor,
+      trade_plans: [{
+        id: 1,
+        symbol: '600519.SH',
+        name: '贵州茅台',
+        buy_logic: '回踩均线',
+        entry_price: 1500,
+        stop_loss: 1450,
+        take_profit: 1600,
+        position_pct: 10,
+        rr_ratio: 2.5,
+        executable: true,
+      }],
+      trade_plan_count: 3,
+    },
+  }
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(multiPlanOverview))))
+
+  const host = await renderPage()
+  await waitForText(host, '另有 2 条未列出')
+
+  expect(host.textContent).toContain('当前只展示最新一条计划')
+})
