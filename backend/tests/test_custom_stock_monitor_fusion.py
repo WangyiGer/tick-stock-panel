@@ -186,7 +186,9 @@ def test_overview_route_keeps_custom_api_prefix(monkeypatch: pytest.MonkeyPatch)
     assert response.json() == {"ok": True, "source": "test"}
 
 
-def test_backfill_rejects_out_of_range_start():
+def test_backfill_rejects_out_of_range_start(monkeypatch: pytest.MonkeyPatch):
+    # setup() 会启动首屏预热线程；测试里替换为轻量返回，避免触碰真实数据目录。
+    monkeypatch.setattr(fusion, "_overview", lambda: {"ok": True})
     app = FastAPI()
 
     class _Registrar:
