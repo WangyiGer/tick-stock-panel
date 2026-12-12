@@ -58,7 +58,7 @@ async function request<T>(account: string, endpoint: string, method = 'GET', bod
     }
     return payload as T
   } catch (error) {
-    if (controller.signal.aborted) throw new Error('策略跟单请求超时，请稍后刷新状态核对结果')
+    if (controller.signal.aborted) throw new Error('策略跟单请求超时，请稍后刷新状态核对结果', { cause: error })
     throw error
   } finally {
     window.clearTimeout(timeout)

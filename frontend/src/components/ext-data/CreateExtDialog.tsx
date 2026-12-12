@@ -220,9 +220,9 @@ export function CreateExtDialog({ onClose }: { onClose: () => void }) {
     symCands: string[],
     codeCands: string[],
   ) => {
-    let sm: Record<string, string> = {}
-    let cm: Record<string, string> = {}
-    let status: 'none' | 'partial' | 'full' = 'none'
+    let sm: Record<string, string>
+    let cm: Record<string, string>
+    let status: 'none' | 'partial' | 'full'
 
     setDetectedSourceNames(detected.map(f => f.name))
 

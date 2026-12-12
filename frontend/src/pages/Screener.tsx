@@ -1430,7 +1430,7 @@ export function Screener() {
             setSettingsStrategyId(null)
             setBuilderMode('modify')
             setShowBuilder(true)
-          } catch {}
+          } catch { /* 策略编辑关闭失败不阻断选股页 */ }
         }}
         onDeleted={() => {
           if (settingsStrategyId) {

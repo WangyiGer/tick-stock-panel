@@ -181,7 +181,7 @@ export function SettingsImportCenterPanel() {
         } catch (e) {
           const message = e instanceof Error ? e.message : '页面加载校验失败'
           await api.extPagesPutManifest(meta.id, { ...summary, error: message })
-          throw new Error(message + '。页面已保持停用，请修正后重新导入。')
+          throw new Error(message + '。页面已保持停用，请修正后重新导入。', { cause: e })
         }
         next = { title: '页面已通过加载校验', message: '刷新浏览器后登记页面和菜单入口。', details: ['页面只使用主程序已有接口。如需配套后台，请导入前后端完整扩展包。'], target: 'page:' + meta.id }
       }

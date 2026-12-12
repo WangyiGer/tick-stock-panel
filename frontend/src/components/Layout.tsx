@@ -449,7 +449,7 @@ export function Layout() {
   const overlayTimer = useRef<number | undefined>(undefined)
   const setNavStatePersist = (s: NavState) => {
     setNavState(s)
-    try { setUiPref('tf-nav-state', s) } catch {}
+    try { setUiPref('tf-nav-state', s) } catch { /* 偏好写入失败不阻断导航 */ }
   }
   // 图标条形态仅桌面 rail 态成立 (移动端抽屉与 overlay 预览恒为完整形态)
   const railMode = isDesktop && navState === 'rail'
@@ -623,18 +623,18 @@ export function Layout() {
   const extSeedRef = useRef(false)
   useEffect(() => {
     if (!prefs || !settingsState || extSeedRef.current) return
-    let seeded = false
+    let seeded: boolean
     try { seeded = localStorage.getItem('tf-ext-pages-seed') === '1' } catch { return }
     if (seeded) { extSeedRef.current = true; return }
     const next = seedHiddenForNewUser(settingsState.onboarding_completed, prefs.nav_hidden)
     if (!next) {
       extSeedRef.current = true
-      try { localStorage.setItem('tf-ext-pages-seed', '1') } catch {}
+      try { localStorage.setItem('tf-ext-pages-seed', '1') } catch { /* 标记写入失败不阻断偏好保存 */ }
       return
     }
     extSeedRef.current = true
     api.saveNavHidden(next)
-      .then(() => { try { localStorage.setItem('tf-ext-pages-seed', '1') } catch {} })
+      .then(() => { try { localStorage.setItem('tf-ext-pages-seed', '1') } catch { /* 标记写入失败不阻断刷新 */ } })
       .then(() => qc.invalidateQueries({ queryKey: QK.preferences }))
       .catch(() => { /* 保存失败不写标记, 下次启动重试; 结果集幂等, 重复触发无害 */ })
   }, [prefs, settingsState, qc])

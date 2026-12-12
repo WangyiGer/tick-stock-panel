@@ -86,7 +86,7 @@ export function Settings() {
   const toggleCollapsed = () => {
     setCollapsed(prev => {
       const next = !prev
-      try { setUiPref('tf-settings-nav-collapsed', next ? '1' : '0') } catch {}
+      try { setUiPref('tf-settings-nav-collapsed', next ? '1' : '0') } catch { /* 偏好写入失败不阻断折叠 */ }
       return next
     })
   }

@@ -87,7 +87,7 @@ DataStore 是唯一存储入口，数据目录按资产类型分区，全部是 
 
 ## 4. 前端架构
 
-前端是单页应用，入口 frontend/src/main.tsx：建立 QueryClient、注册全局 401 跳转、初始化扩展、挂载路由。所有页面走 lazy()，Layout、登录、引导页同步加载，其余按需拉取，避免首屏把 ECharts、lightweight-charts、framer-motion 一起打进包。ECharts 统一在 frontend/src/lib/echarts.ts 按需注册，新增图表类型必须同步登记（有回归测试护栏）。
+前端是单页应用，入口 frontend/src/main.tsx：建立 QueryClient、注册全局 401 跳转、初始化扩展、挂载路由。所有页面走 lazy()，Layout、登录、引导页同步加载，其余按需拉取，避免首屏把 ECharts、lightweight-charts、framer-motion 一起打进包。ECharts 统一在 frontend/src/lib/echarts.ts 按需注册，新增图表类型必须同步登记（有回归测试护栏）。前端质量门禁是 `pnpm lint`（ESLint 10 + typescript-eslint 8；保留 react-hooks/rules-of-hooks 与 exhaustive-deps，存量 any 和 React Compiler 实验规则先以基线关闭）、`tsc -b` 和 vitest 全量。
 
 | 模块 | 位置 | 作用 |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ DataStore 是唯一存储入口，数据目录按资产类型分区，全部是 
 
 ## 6. 质量、运维与扩展
 
-启动过程用 startup_diagnostics 给每个阶段计时，慢在哪一步直接写日志；后端日志滚动到 data/logs/backend.log，桌面版另写 desktop.log。健康检查走 /health 与 /api/health，不经过认证。数据侧有完整性自检、停机缺口修复、每日健康校验；升级侧有 upgrade_guard 备份用户改过的程序文件，config_backup 导出配置。CI 守三道门：后端 pytest 全量、前端 vitest 全量、构建产物体积预算（最大 chunk / 首屏入口 / JS 总量）。
+启动过程用 startup_diagnostics 给每个阶段计时，慢在哪一步直接写日志；后端日志滚动到 data/logs/backend.log，桌面版另写 desktop.log。健康检查走 /health 与 /api/health，不经过认证。数据侧有完整性自检、停机缺口修复、每日健康校验；升级侧有 upgrade_guard 备份用户改过的程序文件，config_backup 导出配置。CI 守四道门：后端 pytest 全量、前端 ESLint 静态检查、前端 vitest 全量、构建产物体积预算（最大 chunk / 首屏入口 / JS 总量）。
 
 ### 6.1 三个常用扩展点
 
