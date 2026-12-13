@@ -22,9 +22,9 @@ def atomic_write_text(path: Path, text: str, *, mode: int | None = None) -> None
     """
     tmp = path.with_suffix(path.suffix + ".tmp")
     # newline="" 保留调用方给的换行符: Windows 默认会把 "\n" 翻成 "\r\n"，
-    # 会让“按字节原样导入”的资源校验误判为内容已变化。
-    with tmp.open("w", encoding="utf-8", newline="") as fh:
-        fh.write(text)
+    # 会让“按字节原样导入”的资源校验误判为内容已变化。Path.write_text 支持
+    # newline 参数，同时保留测试对 write_text 的故障注入能力。
+    tmp.write_text(text, encoding="utf-8", newline="")
     if mode is not None:
         try:
             os.chmod(tmp, mode)
