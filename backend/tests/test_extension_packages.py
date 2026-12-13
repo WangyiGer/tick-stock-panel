@@ -154,10 +154,13 @@ def test_digest_revision_version_and_compatibility_guards(tmp_path):
 
 @pytest.mark.parametrize("name", ["../escape.py", "/tmp/evil.py", "a\\evil.py", "a/../x.py", "CON.py", "x.dll", "backend/extension.py/child.py"])
 def test_invalid_archive_paths_and_payloads_are_rejected(tmp_path, name):
+    if sys.platform == "win32" and "\\" in name:
+        pytest.skip("Windows zipfile 会把反斜杠规范化为 /，无法构造该恶意条目")
     with pytest.raises(ValueError):
         ExtensionPackageStore(tmp_path).inspect(bundle(extra={name: "pass"}))
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_symlink_and_corrupt_state_cannot_escape_or_block_other_packages(tmp_path):
     store = ExtensionPackageStore(tmp_path)
     data = io.BytesIO(bundle())

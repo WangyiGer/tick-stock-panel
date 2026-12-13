@@ -64,11 +64,13 @@ def availability() -> tuple[bool, str]:
     try:
         con = sqlite3.connect(f"file:{_db('research_long.db').as_posix()}?mode=ro", uri=True)
         try:
-            n = con.execute("select count(*) from kline").fetchone()[0]
+            # 只确认 kline 表可读，不要 count(*)；在机械盘/大库上全表计数会让
+            # 插件加载自检卡住几十秒，拖慢应用启动。limit 1 是 O(1) 探测。
+            row = con.execute("select 1 from kline limit 1").fetchone()
+            if row is None:
+                return False, "research_long.db 的 kline 为空"
         finally:
             con.close()
-        if not n:
-            return False, "research_long.db 的 kline 为空"
     except Exception as exc:  # noqa: BLE001
         return False, f"读取真实库失败: {exc}"
     return True, "ok"

@@ -21,7 +21,10 @@ def atomic_write_text(path: Path, text: str, *, mode: int | None = None) -> None
     只读位, 失败不该让写入失败, 所以吞掉 OSError, 与原调用处的处理一致。
     """
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(text, encoding="utf-8")
+    # newline="" 保留调用方给的换行符: Windows 默认会把 "\n" 翻成 "\r\n"，
+    # 会让“按字节原样导入”的资源校验误判为内容已变化。
+    with tmp.open("w", encoding="utf-8", newline="") as fh:
+        fh.write(text)
     if mode is not None:
         try:
             os.chmod(tmp, mode)

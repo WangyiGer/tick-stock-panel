@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import sys
 import threading
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -183,6 +184,10 @@ def test_pending_replacement_preview_rejects_stale_install_state(isolated):
 
 @pytest.mark.parametrize("filename", ["../escape.py", "/escape.py", "a\\b.py", "a/../b.py", "CON.py", "client.PY", "x.dll", "a./b.py"])
 def test_archive_paths_and_payload_limits(isolated, filename):
+    import sys
+
+    if sys.platform == "win32" and "\\" in filename:
+        pytest.skip("Windows zipfile 会把反斜杠规范化为 /，无法构造该恶意条目")
     with pytest.raises(ValueError):
         packages.inspect_archive(bundle(extra={filename: "pass"}))
     assert not (isolated.parent / "escape.py").exists()
@@ -472,6 +477,7 @@ def test_bad_package_does_not_hide_healthy_provider(isolated):
         loader.get_provider("broken").get_daily([])
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_zip_symlink_is_rejected(isolated):
     data = io.BytesIO(bundle())
     with zipfile.ZipFile(data, "a") as archive:

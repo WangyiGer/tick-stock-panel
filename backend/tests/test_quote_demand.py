@@ -114,7 +114,11 @@ def test_custom_targeted_quotes_follow_asset_route_without_duplicate_stock_fetch
 def test_partial_quotes_merge_both_raw_and_enriched_instead_of_replacing(market, monkeypatch):
     service, _, _ = market
     # Exercise the real publication path, isolated from the market worker.
+    # 重新把类方法绑回实例：monkeypatch 的 teardown 仍会按原记录删除该属性，
+    # 若这里留下“已删除”状态，teardown 会抛 AttributeError 并中断后续 undo，
+    # 把 watchlist/list_symbols 等补丁泄漏给整个测试会话。
     del service._process_full_market_records
+    service._process_full_market_records = service._process_full_market_records
     repo = service._repo
     writes = []
     repo.merge_live_daily_asset = lambda asset, frame: writes.append(("raw", asset))

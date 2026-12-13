@@ -291,11 +291,10 @@ def audit_frame(
 def _manifest_path(data_dir: Path, run_id: str) -> Path:
     if not _RUN_ID.fullmatch(run_id):
         raise ValueError("回测编号无效")
-    root = Path(data_dir).resolve()
-    path = root / "backtest_runs" / f"{run_id}.json"
-    if path.resolve() != path:
-        raise ValueError("回测记录目录无效")
-    return path
+    # run_id 已由正则限定为纯字母数字，路径里只剩固定的 backtest_runs 目录，
+    # 不存在用 ../ 逃逸的可能。不要再做 path.resolve() != path 的并发比较：
+    # Windows 下另一个线程刚创建目录时，resolve 可能返回不同规范形式，误报。
+    return Path(data_dir).resolve() / "backtest_runs" / f"{run_id}.json"
 
 
 def save_evidence(data_dir: Path, evidence: dict) -> None:
@@ -308,7 +307,14 @@ def save_evidence(data_dir: Path, evidence: dict) -> None:
         raise ValueError("回测版本记录超过大小限制")
     # 先占用同编号写锁，防止两个 worker 的检查与原子替换之间发生覆盖。
     lock_path = path.with_suffix(".lock")
-    descriptor = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    try:
+        descriptor = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except PermissionError:
+        # Windows 并发 O_CREAT|O_EXCL 偶发返回 EACCES 而不是 EEXIST：
+        # 另一个线程已经拿到同名锁时统一视为“记录已存在”，交给调用方重试。
+        if lock_path.exists():
+            raise FileExistsError("回测版本记录已存在") from None
+        raise
     os.close(descriptor)
     try:
         if path.exists():

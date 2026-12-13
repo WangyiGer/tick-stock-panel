@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+import sys
 
 import psutil
 import pytest
@@ -7,6 +8,9 @@ from app.indicators import pipeline
 from app.services import heavy_job_limiter, memory_budget
 
 GIB = 1024**3
+
+# memory_budget 读的是 Linux /proc 与 cgroup v1/v2 布局；Windows 没有这些内核接口。
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="Linux cgroup /proc 专用测试")
 
 
 @pytest.fixture

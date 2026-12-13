@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import sys
+
 import numpy as np
 import polars as pl
 import pytest
@@ -335,6 +337,7 @@ def test_panel_audit_freezes_external_timeseries_values(service_factory, monkeyp
     assert "ext_test_value" in result.evidence["data"]["datasets"]["daily_base"]["fields"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_report_path_rejects_symlink_even_inside_data_directory(tmp_path):
     target = tmp_path / "other"
     target.mkdir()

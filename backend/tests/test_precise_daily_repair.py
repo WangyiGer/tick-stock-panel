@@ -1,6 +1,7 @@
 """日K修补的业务边界: 精确取数、先校验、完整历史计算、隔离其他股票。"""
 from __future__ import annotations
 
+import sys
 from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 
@@ -408,6 +409,7 @@ def test_targeted_repair_keeps_unhandled_issue_and_does_not_recompute_its_stock(
 
 
 @pytest.mark.parametrize("table", ["kline_daily", "kline_daily_enriched"])
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_repair_rejects_linked_history_and_preserves_outside_file(env, table):
     from app.services import daily_health
 

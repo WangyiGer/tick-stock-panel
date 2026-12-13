@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import stat
+import sys
 import zipfile
 from pathlib import Path
 
@@ -332,6 +333,10 @@ def test_plain_zip_can_supply_dependencies_for_separately_uploaded_strategy(env,
 
 @pytest.mark.parametrize("name", ["../策略.py", "/策略.py", "包/../策略.py", "包\\策略.py"])
 def test_plain_zip_rejects_unsafe_paths(env, name):
+    import sys
+
+    if sys.platform == "win32" and "\\" in name:
+        pytest.skip("Windows zipfile 会把反斜杠规范化为 /，无法构造该恶意条目")
     with pytest.raises(resource_bundle.ResourceBundleError, match=r"路径|条目"):
         inspect(loose_zip({name: strategy("custom_a").encode()}))
 
@@ -346,6 +351,7 @@ def test_plain_zip_rejects_duplicate_entries(env):
             inspect(buffer.getvalue())
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_plain_zip_rejects_symlink_members(env):
     with io.BytesIO() as buffer:
         with zipfile.ZipFile(buffer, "w") as archive:
@@ -465,6 +471,7 @@ def test_out_of_scope_paths_rejected_before_writing(env, name):
         inspect(blob)
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_symlink_target_is_rejected(env, tmp_path, monkeypatch):
     blob = export(env, [{"kind": "factor", "id": "uf_shared"}])
     dest = fresh(tmp_path, monkeypatch)

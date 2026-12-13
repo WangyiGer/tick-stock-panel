@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from datetime import date
 from types import SimpleNamespace
 
@@ -189,6 +190,7 @@ def test_repair_refuses_stale_report(tmp_path, monkeypatch):
         integrity_check.run_repair(repo, object(), report["id"] + "old")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_scan_rejects_outside_symlink(tmp_path):
     outside = tmp_path / "outside.parquet"
     outside.write_bytes(b"do not touch")
@@ -202,6 +204,7 @@ def test_scan_rejects_outside_symlink(tmp_path):
 
 
 @pytest.mark.parametrize("linked_table", [False, True])
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows 未开启开发者模式，无法创建符号链接")
 def test_repair_refuses_linked_daily_directories(tmp_path, monkeypatch, linked_table):
     from app.services import integrity_check, kline_sync
     from app.tickflow.repository import DataStore, KlineRepository

@@ -147,7 +147,11 @@ def bootstrap_from_env() -> bool:
     pwd = (settings.auth_password or "").strip()
     # Compose 会对 env_file 中未加单引号的 $VAR 做插值。Docker 部署时同时
     # 只读挂载原始 .env,首次初始化密码直接按 dotenv 语义读取,避免特殊字符被截断。
-    if _ENV_FILE.is_file():
+    if _ENV_FILE.is_file() and os.environ.get("AUTH_PASSWORD") != "":
+        # Compose 会对 env_file 中未加单引号的 $VAR 做插值。Docker 部署时同时
+        # 只读挂载原始 .env，首次初始化密码直接按 dotenv 语义读取，避免特殊
+        # 字符被截断。显式设置 AUTH_PASSWORD="" 表示关闭认证，不能再被 .env
+        # 里的旧密码反向开启（本地测试/临时停用都会踩到）。
         from dotenv import dotenv_values
 
         raw_pwd = dotenv_values(_ENV_FILE, encoding="utf-8", interpolate=False).get("AUTH_PASSWORD")

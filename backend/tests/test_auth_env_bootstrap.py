@@ -42,6 +42,9 @@ def test_bootstrap_recovers_compose_interpolated_password_from_raw_env(
     )
     configured = Settings(_env_file=env_path)
     configured.auth_password = "pw-secret"  # 模拟 Compose 将未定义的 ${special} 插值为空串
+    # 测试进程可能带着全局 DATA_DIR（隔离跑全量时就是如此），环境变量优先级高于
+    # 临时 .env，必须钉回 tmp_path，否则会读到开发机真实 auth.json。
+    configured.data_dir = tmp_path
     monkeypatch.setattr(app_config, "settings", configured)
 
     assert auth.bootstrap_from_env() is True
