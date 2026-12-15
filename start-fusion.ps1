@@ -5,7 +5,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$StockRoot = 'E:\只能监控\stock-monitor'
+# stock-monitor 与 TSP 同级；项目搬迁（E:→K:）后自动跟随，不再写死盘符
+$StockRoot = if ($env:STOCK_MONITOR_DIR) { $env:STOCK_MONITOR_DIR } else { Join-Path (Split-Path -Parent $Root) 'stock-monitor' }
 $StockPort = 8000
 $FusionUrl = 'http://127.0.0.1:3011/fusion'
 

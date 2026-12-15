@@ -39,8 +39,18 @@ _ADJ_SCHEMA = {"symbol": pl.Utf8, "trade_date": pl.Date, "ex_factor": pl.Float64
 
 
 def _root() -> Path:
-    raw = os.getenv("STOCK_MONITOR_DIR", r"E:\只能监控\stock-monitor")
-    return Path(raw).expanduser()
+    """stock-monitor 仓库位置：环境变量优先，其次仓库同级目录。
+
+    项目从 E: 迁到 K: 后不再写死盘符；同级目录不存在时才退回历史默认路径。
+    """
+    raw = os.getenv("STOCK_MONITOR_DIR", "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    repo = Path(__file__).resolve().parents[4]
+    for candidate in (repo.parent / "stock-monitor", Path(r"E:\只能监控\stock-monitor")):
+        if candidate.exists():
+            return candidate
+    return repo.parent / "stock-monitor"
 
 
 def _data_dir() -> Path:

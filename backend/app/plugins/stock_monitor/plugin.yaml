@@ -6,7 +6,7 @@ check: app.plugins.stock_monitor.provider:availability
 datasets: [daily, adj_factor, realtime]
 description: |
   ## 数据来源
-  直接读取 `E:\只能监控\stock-monitor` 的 SQLite 真实库，不复制、不生成演示数据。
+  直接读取 `与 TSP 仓库同级的 stock-monitor（可用 STOCK_MONITOR_DIR 覆盖）` 的 SQLite 真实库，不复制、不生成演示数据。
 
   - **daily**：`research_long.db` 研究池 2021-01 ~ 2026-12 的完整日线；`real_market.db` 800+ 只标的最近 5 日快照补全。
   - **realtime**：`real_market.db` 最新收盘快照（最近交易日 15:00）。
