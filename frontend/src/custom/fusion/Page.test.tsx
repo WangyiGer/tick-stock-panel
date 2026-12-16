@@ -275,6 +275,39 @@ it('多交易计划时提示只展示最新一条', async () => {
   expect(host.textContent).toContain('当前只展示最新一条计划')
 })
 
+it('补长历史按钮向融合接口提交 2021-01-04 起点，失败时给出提示', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.includes('/api/custom/stock-monitor/overview')) {
+      return Promise.resolve(jsonResponse(overview))
+    }
+    if (url.includes('/api/custom/stock-monitor/backfill')) {
+      expect(init?.method).toBe('POST')
+      expect(JSON.parse(String(init?.body))).toEqual({ start: '2021-01-04' })
+      return Promise.resolve(jsonResponse({ detail: '单次最多补 300 只，避免全市场重拉' }, false, 400))
+    }
+    return Promise.reject(new Error(`unexpected fetch: ${url}`))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  const host = await renderPage()
+  await waitForText(host, '监控联动')
+
+  const backfillButton = [...host.querySelectorAll('button')]
+    .find((button) => button.textContent?.includes('补长历史'))
+  expect(backfillButton).toBeTruthy()
+
+  await act(async () => {
+    backfillButton!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  })
+  await waitForText(host, '补历史失败：Error: 单次最多补 300 只，避免全市场重拉')
+  expect(fetchMock).toHaveBeenCalledWith(
+    '/api/custom/stock-monitor/backfill',
+    expect.objectContaining({ method: 'POST', credentials: 'include' }),
+  )
+})
+
 it('stock-monitor 不可读时页面不崩，并显示数据源警告', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const brokenOverview = {

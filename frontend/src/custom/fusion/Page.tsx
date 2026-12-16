@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import {
   ArrowUpRight, CheckCircle2, ChevronDown, CircleAlert, Clock3,
-  Database, Gauge, GitMerge, Landmark, Layers3, RefreshCw, ShieldAlert,
+  Database, Gauge, GitMerge, History, Landmark, Layers3, RefreshCw, ShieldAlert,
   ShieldCheck, Sparkles, Target, TrendingUp, Wallet, Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -675,37 +675,63 @@ export function FusionPage() {
     refetchOnWindowFocus: false,
   })
   const [syncing, setSyncing] = useState(false)
+  const [backfilling, setBackfilling] = useState(false)
   const [syncMsg, setSyncMsg] = useState<string | null>(null)
 
+  // 行情管道与补长历史都返回 job_id，轮询契约相同，抽成同一段跟进逻辑。
+  async function followJob(jobId: string, label: string) {
+    setSyncMsg(`管道 ${jobId} 已启动，等待完成…`)
+    for (let i = 0; i < 150; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      const poll = await fetch(`/api/pipeline/jobs/${jobId}`, { credentials: 'include' })
+      const state = await poll.json()
+      if (state.status === 'succeeded') {
+        setSyncMsg(`${label} ${jobId} 完成，已刷新融合数据`)
+        await refetch()
+        return
+      }
+      if (state.status === 'failed' || state.status === 'cancelled') {
+        throw new Error(state.error || state.message || state.status)
+      }
+      setSyncMsg(`管道 ${jobId}：${state.stage || '运行中'} ${state.progress ?? 0}%`)
+    }
+    setSyncMsg(`${label} ${jobId} 仍在运行，可稍后刷新查看`)
+  }
+
   async function syncMarket() {
-    if (syncing) return
+    if (syncing || backfilling) return
     setSyncing(true)
     setSyncMsg('正在启动 TSP 行情管道…')
     try {
       const res = await fetch('/api/pipeline/run', { method: 'POST', credentials: 'include' })
       const job = await res.json()
       if (!res.ok) throw new Error(job?.detail || `HTTP ${res.status}`)
-      const jobId = job.job_id
-      setSyncMsg(`管道 ${jobId} 已启动，等待完成…`)
-      for (let i = 0; i < 150; i += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 2000))
-        const poll = await fetch(`/api/pipeline/jobs/${jobId}`, { credentials: 'include' })
-        const state = await poll.json()
-        if (state.status === 'succeeded') {
-          setSyncMsg(`管道 ${jobId} 完成，已刷新融合数据`)
-          await refetch()
-          return
-        }
-        if (state.status === 'failed' || state.status === 'cancelled') {
-          throw new Error(state.error || state.message || state.status)
-        }
-        setSyncMsg(`管道 ${jobId}：${state.stage || '运行中'} ${state.progress ?? 0}%`)
-      }
-      setSyncMsg(`管道 ${jobId} 仍在运行，可稍后刷新查看`)
+      await followJob(job.job_id, '管道')
     } catch (err) {
       setSyncMsg(`同步失败：${String(err)}`)
     } finally {
       setSyncing(false)
+    }
+  }
+
+  async function backfillHistory() {
+    if (syncing || backfilling) return
+    setBackfilling(true)
+    setSyncMsg('正在提交补长历史（research_long → TSP 日线，从 2021-01-04 起）…')
+    try {
+      const res = await fetch('/api/custom/stock-monitor/backfill', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ start: '2021-01-04' }),
+      })
+      const job = await res.json()
+      if (!res.ok) throw new Error(job?.detail || `HTTP ${res.status}`)
+      await followJob(job.job_id, '补历史')
+    } catch (err) {
+      setSyncMsg(`补历史失败：${String(err)}`)
+    } finally {
+      setBackfilling(false)
     }
   }
 
@@ -848,11 +874,21 @@ export function FusionPage() {
                 <button
                   type="button"
                   onClick={syncMarket}
-                  disabled={syncing}
+                  disabled={syncing || backfilling}
                   className="fusion-btn fusion-btn-primary"
                 >
                   {syncing ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                   {syncing ? '同步中' : '同步行情'}
+                </button>
+                <button
+                  type="button"
+                  onClick={backfillHistory}
+                  disabled={syncing || backfilling}
+                  className="fusion-btn"
+                  title="把 research_long.db 的研究池长历史补进 TSP 日线管道（默认从 2021-01-04 起，单次最多 300 只）"
+                >
+                  {backfilling ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <History className="h-3.5 w-3.5" />}
+                  {backfilling ? '补历史中' : '补长历史'}
                 </button>
                 <button type="button" onClick={() => refetch()} className="fusion-btn">
                   <RefreshCw className={clsx('h-3.5 w-3.5', isFetching && 'animate-spin')} />
