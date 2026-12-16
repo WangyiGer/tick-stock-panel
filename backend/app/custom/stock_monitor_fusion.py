@@ -25,14 +25,11 @@ EXTENSION_API_VERSION = BACKEND_EXTENSION_API_VERSION
 
 
 def _root() -> Path:
-    """与 provider 保持同一解析顺序：环境变量 → 仓库同级目录 → 历史默认路径。"""
+    """与 provider 保持同一解析顺序：环境变量 → 与 TSP 同级的 stock-monitor。"""
     raw = os.getenv("STOCK_MONITOR_DIR", "").strip()
     if raw:
         return Path(raw).expanduser()
     repo = Path(__file__).resolve().parents[3]
-    for candidate in (repo.parent / "stock-monitor", Path(r"E:\只能监控\stock-monitor")):
-        if candidate.exists():
-            return candidate
     return repo.parent / "stock-monitor"
 
 

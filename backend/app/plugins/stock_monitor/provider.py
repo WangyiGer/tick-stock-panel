@@ -39,22 +39,20 @@ _ADJ_SCHEMA = {"symbol": pl.Utf8, "trade_date": pl.Date, "ex_factor": pl.Float64
 
 
 def _root() -> Path:
-    """stock-monitor 仓库位置：环境变量优先，其次仓库同级目录。
+    """stock-monitor 仓库位置：环境变量优先，其次与 TSP 仓库同级的 ``stock-monitor``。
 
-    项目从 E: 迁到 K: 后不再写死盘符；同级目录不存在时才退回历史默认路径。
+    不在代码里写死盘符：项目整体搬到任意盘符（E: → K: → D:）后，只要两个
+    目录仍互为同级就能直接找到；需要单独指定时用 ``STOCK_MONITOR_DIR``。
     """
     raw = os.getenv("STOCK_MONITOR_DIR", "").strip()
     if raw:
         return Path(raw).expanduser()
     repo = Path(__file__).resolve().parents[4]
-    for candidate in (repo.parent / "stock-monitor", Path(r"E:\只能监控\stock-monitor")):
-        if candidate.exists():
-            return candidate
     return repo.parent / "stock-monitor"
 
 
 def _data_dir() -> Path:
-    # 可选：指向 C 盘快照，避免 E 盘被其他大文件下载抢占时首屏读库过慢。
+    # 可选：用 STOCK_MONITOR_DB_DIR 指向另一份 SQLite 快照；默认直接读源库。
     snapshot = os.getenv("STOCK_MONITOR_DB_DIR", "").strip()
     if snapshot:
         return Path(snapshot).expanduser()
