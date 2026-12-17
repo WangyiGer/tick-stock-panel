@@ -308,6 +308,111 @@ it('补长历史按钮向融合接口提交 2021-01-04 起点，失败时给出�
   )
 })
 
+it('展示选股与研判融合区，并标注模拟输出与研究口径', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const signalOverview = {
+    ...overview,
+    stock_monitor: {
+      ...overview.stock_monitor,
+      picks: {
+        ok: true,
+        error: null,
+        latest_date: '2026-12-04',
+        engine_count: 2,
+        batch_count: 2,
+        raw_candidate_count: 4,
+        candidate_count: 3,
+        batches: [{ engine: 'screener', batch_id: 1, trade_date: '2026-12-04', env_state: 'bull', status: 'locked', candidate_cnt: 2, empty_reason: null }],
+        candidates: [{
+          id: 1,
+          symbol: '688102.SH',
+          name: '斯瑞新材',
+          engine: 'tail',
+          engines: ['morning', 'tail'],
+          trade_date: '2026-12-04',
+          env_state: 'bull',
+          quality_score: 87.4,
+          advice: '建议建仓',
+          horizon: 'swing',
+          buy_zone: '19.68-20.07',
+          stop_loss: 18.697,
+          industry: '铜',
+          signal_score: 84.2,
+          resonance_star: 5,
+          confidence: 0.94,
+          rr_ratio: 1.1,
+          bt_win_rate: 53.5,
+          bt_samples: 157,
+        }],
+      },
+      forecast: {
+        ok: true,
+        available: true,
+        base_date: '2026-12-04',
+        target_date: '2026-12-07',
+        benchmark_name: '上证指数',
+        prob_up: 38.4,
+        prob_flat: 15.5,
+        prob_down: 46.1,
+        expected_return: -0.15,
+        return_p10: -1.55,
+        return_p90: 1.24,
+        confidence: 'low',
+        sample_size: 60,
+        is_reference_only: true,
+        direction_hit: null,
+        analysis_summary: '次日震荡观望',
+        evidence: ['指数：收盘 3295.39'],
+      },
+      judgment: {
+        ok: true,
+        available: true,
+        trade_date: '2026-12-04',
+        provider: 'gpt',
+        pick_target: '关注银行与消费方向',
+        pick_logic: '回踩企稳再介入',
+        risk_tips: '控制仓位',
+        is_reference_only: true,
+        is_simulated: true,
+      },
+      strategy_health: {
+        ok: true,
+        strategy_count: 2,
+        env_rows: 4,
+        normal_count: 3,
+        invalid_count: 1,
+        avg_rolling10_win: 42.5,
+        skill: { available: true, enabled_count: 3, state_counts: { 强化: 1, 稳定: 1, 淘汰: 1 }, avg_win_rate_3d: 50 },
+        items: [{
+          strategy: 'screener',
+          env_count: 2,
+          avg_win: 45,
+          worst_gap: -10.62,
+          normal_count: 2,
+          invalid_count: 0,
+          envs: [{ env_state: 'bull', rolling10_win: 50, gap_vs_all: -0.62, status: 'normal', check_date: '2026-12-04' }],
+        }],
+      },
+    },
+  }
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(signalOverview))))
+
+  const host = await renderPage()
+  await waitForText(host, '选股与研判')
+
+  expect(host.textContent).toContain('斯瑞新材')
+  expect(host.textContent).toContain('688102.SH')
+  expect(host.textContent).toContain('早盘选股 / 尾盘选股')
+  expect(host.textContent).toContain('87.4')
+  expect(host.textContent).toContain('次日震荡观望')
+  expect(host.textContent).toContain('目标日尚未复盘')
+  expect(host.textContent).toContain('离线模拟')
+  expect(host.textContent).toContain('关注银行与消费方向')
+  expect(host.textContent).toContain('策略健康度')
+  expect(host.textContent).toContain('策略正常 3/4')
+  expect(host.textContent).toContain('当前环境 弱势，仅强势策略暂停开新仓，候选先观察')
+})
+
 it('stock-monitor 不可读时页面不崩，并显示数据源警告', async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   const brokenOverview = {

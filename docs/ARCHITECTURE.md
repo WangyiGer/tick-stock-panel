@@ -104,13 +104,13 @@ DataStore 是唯一存储入口，数据目录按资产类型分区，全部是 
 
 融合页是本仓库里唯一一条「读取另一个项目数据库」的链路，也是最能说明扩展机制的例子。它由三段组成：数据源插件、后端扩展、前端扩展页面。
 
-第一段是 backend/app/plugins/stock_monitor/provider.py：把 stock-monitor 的 SQLite 当作 TSP 的数据源，提供 daily、adj_factor、realtime 三个数据集，直接读 research_long.db 与 real_market.db，只读打开、不复制不改写。第二段是 backend/app/custom/stock_monitor_fusion.py，通过 setup(registrar) 注册 /api/custom/stock-monitor 下的接口，核心是 GET /overview：把权益、持仓、交易计划、风险预警、市场环境、点池回测、数据体检汇总成一份 JSON。第三段是前端 src/custom/fusion/：extension.tsx 声明 /fusion 路由与「监控联动」导航项，Page.tsx 负责把 overview 映射成界面。
+第一段是 backend/app/plugins/stock_monitor/provider.py：把 stock-monitor 的 SQLite 当作 TSP 的数据源，提供 daily、adj_factor、realtime 三个数据集，直接读 research_long.db 与 real_market.db，只读打开、不复制不改写。第二段是 backend/app/custom/stock_monitor_fusion.py，通过 setup(registrar) 注册 /api/custom/stock-monitor 下的接口，核心是 GET /overview：把权益、持仓、交易计划、风险预警、选股候选（picks）、市场研判（forecast）、模型研判（judgment）、策略健康度（strategy_health）、市场环境、点池回测、数据体检汇总成一份 JSON；选股只取每个引擎最新交易日批次并按标的去重，模型研判与市场研判显式标注参考/离线模拟口径，缺失信号表时对应子块降级而不拖垮账户主数据。第三段是前端 src/custom/fusion/：extension.tsx 声明 /fusion 路由与「监控联动」导航项，Page.tsx 负责把 overview 映射成界面。
 
 ![图 3 融合页：只读 SQLite，经插件、扩展路由到扩展页面](./architecture-fusion.png)
 
-页面按「研究驾驶舱」组织：顶部是身份与数据日，下面是四个 KPI、今日开新仓的决策条、账户与市场环境双栏、策略与回测结论区、交易计划卡、数据底座。每一块都标自己的数据来源与数据日；风险预警改成 1/2/3 编号卡并注明「另有 N 条未列出」；交易计划只展示最新一条，多于一条时同样提示剩余数量；点池三张卡用左侧色条区分口径，数字等权不排名；walk-forward 折行按正负着色并注明「按时间顺序，不排名」。演示台账一律标「演示台账 · 非实盘」。账户面板同时展示 `open_positions` 明细（数量、成本、现价、市值、浮盈、收益率、止损、止盈、开仓日），并在持仓头部汇总总浮盈；空仓时显示源库 `positions_note`，演示账户会明确写着“不是真实持仓”。现价、市值与浮盈来自 real_market 最新日线，兼容 `sh600519` 与 `600519.SH` 两种代码口径。现金占比与持仓市值按「现金 / 总权益」计算，持仓市值标注为按权益减现金推算；真实台账出现现金与权益不一致时，后端 `cash_note` 会进入页面警示，避免把待校准权益当成真实账户。
+页面按「研究驾驶舱」组织：顶部是身份与数据日，下面是四个 KPI、今日开新仓的决策条、账户与市场环境双栏、策略与回测结论区、选股与研判区（次日市场研判概率条、模型研判、去重候选表、策略健康度条）、交易计划卡、数据底座。每一块都标自己的数据来源与数据日；风险预警改成 1/2/3 编号卡并注明「另有 N 条未列出」；交易计划只展示最新一条，多于一条时同样提示剩余数量；点池三张卡用左侧色条区分口径，数字等权不排名；walk-forward 折行按正负着色并注明「按时间顺序，不排名」。演示台账一律标「演示台账 · 非实盘」。账户面板同时展示 `open_positions` 明细（数量、成本、现价、市值、浮盈、收益率、止损、止盈、开仓日），并在持仓头部汇总总浮盈；空仓时显示源库 `positions_note`，演示账户会明确写着“不是真实持仓”。现价、市值与浮盈来自 real_market 最新日线，兼容 `sh600519` 与 `600519.SH` 两种代码口径。现金占比与持仓市值按「现金 / 总权益」计算，持仓市值标注为按权益减现金推算；真实台账出现现金与权益不一致时，后端 `cash_note` 会进入页面警示，避免把待校准权益当成真实账户。
 
-这条链路有独立回归：后端 tests/test_custom_stock_monitor_fusion.py 用临时 SQLite 覆盖两个真实库的汇总、演示账户口径、风险升级和缺库降级；前端 frontend/src/custom/fusion/Page.test.tsx 覆盖首屏加载、成功渲染、接口失败、同步失败恢复、持仓与现金占比、真实现金口径警告、多计划提示，以及单个数据源不可读时的降级。任一源 `ok=false` 时页面顶部显示「部分数据源不可读」，其余区块继续展示但明确标注不能视为完整快照。裸股票代码统一补交易所后缀（600519 → 600519.SH），避免交易计划名称匹配不到 real_market 的标的。
+这条链路有独立回归：后端 tests/test_custom_stock_monitor_fusion.py 用临时 SQLite 覆盖两个真实库的汇总、演示账户口径、风险升级、选股去重/研判/策略健康度聚合、信号表缺失降级和缺库降级；前端 frontend/src/custom/fusion/Page.test.tsx 覆盖首屏加载、成功渲染、接口失败、同步失败恢复、持仓与现金占比、真实现金口径警告、多计划提示、选股与研判区标注，以及单个数据源不可读时的降级。任一源 `ok=false` 时页面顶部显示「部分数据源不可读」，其余区块继续展示但明确标注不能视为完整快照。裸股票代码统一补交易所后缀（600519 → 600519.SH），避免交易计划名称匹配不到 real_market 的标的。
 
 ![融合页桌面整页（1440×2636，真实渲染，非设计稿）](./fusion-desk-v2.png)
 

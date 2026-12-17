@@ -903,3 +903,309 @@
   line-height: 1.6;
 }
 
+/* ============================================================
+   Picks & forecast fusion section · 2026-12-17
+   ============================================================ */
+
+.fusion-picks {
+  margin-top: 12px;
+}
+
+.fusion-picks-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 960px) {
+  .fusion-picks-top {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  }
+}
+
+.fusion-forecast,
+.fusion-judgment {
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid hsl(var(--border) / 0.55);
+  border-radius: 11px;
+  background: hsl(var(--elevated) / 0.18);
+}
+
+.fusion-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: hsl(var(--fg-secondary));
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.fusion-forecast-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.fusion-forecast-title strong {
+  color: hsl(var(--fg-primary));
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fusion-forecast-title span {
+  color: hsl(var(--fg-muted));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-size: 10px;
+}
+
+.fusion-prob-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fusion-prob {
+  padding: 8px 9px;
+  border: 1px solid hsl(var(--border) / 0.45);
+  border-radius: 8px;
+  background: hsl(var(--surface) / 0.35);
+}
+
+.fusion-prob span {
+  display: block;
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+}
+
+.fusion-prob strong {
+  display: block;
+  margin-top: 3px;
+  color: hsl(var(--fg-primary));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.fusion-prob-track {
+  height: 4px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: hsl(var(--border) / 0.42);
+}
+
+.fusion-prob-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.fusion-prob-up .fusion-prob-track i { background: hsl(var(--bull)); }
+.fusion-prob-up strong { color: hsl(var(--bull)); }
+.fusion-prob-flat .fusion-prob-track i { background: hsl(var(--warning)); }
+.fusion-prob-down .fusion-prob-track i { background: hsl(var(--bear)); }
+.fusion-prob-down strong { color: hsl(var(--bear)); }
+
+.fusion-forecast-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 10px;
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+}
+
+.fusion-forecast-meta strong {
+  color: hsl(var(--fg-secondary));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-weight: 500;
+}
+
+.fusion-forecast-summary {
+  margin: 10px 0 0;
+  color: hsl(var(--fg-secondary));
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.fusion-forecast-review {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid hsl(var(--border) / 0.4);
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.fusion-judgment-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.fusion-judgment-head strong {
+  color: hsl(var(--fg-primary));
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.fusion-judgment-head span {
+  color: hsl(var(--fg-muted));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-size: 10px;
+}
+
+.fusion-judgment-row {
+  display: flex;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.fusion-judgment-row span {
+  flex: none;
+  width: 48px;
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+.fusion-judgment-row p {
+  margin: 0;
+  color: hsl(var(--fg-secondary));
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.fusion-picks-table {
+  min-width: 760px;
+}
+
+.fusion-picks-table td strong {
+  color: hsl(var(--fg-secondary));
+  font-weight: 550;
+}
+
+.fusion-cell-sub {
+  display: block;
+  margin-top: 2px;
+  color: hsl(var(--fg-muted));
+  font-family: Inter, "PingFang SC", sans-serif;
+  font-size: 8.5px;
+}
+
+.fusion-picks-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 8px;
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.fusion-health {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-radius: 10px;
+  background: hsl(var(--elevated) / 0.14);
+}
+
+.fusion-health-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid hsl(var(--border) / 0.4);
+  color: hsl(var(--fg-muted));
+  font-size: 9.5px;
+}
+
+.fusion-health-head span:first-child {
+  color: hsl(var(--fg-secondary));
+  font-size: 10.5px;
+  font-weight: 550;
+}
+
+.fusion-health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.fusion-health-item {
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid hsl(var(--border) / 0.4);
+  border-radius: 8px;
+  background: hsl(var(--surface) / 0.28);
+}
+
+.fusion-health-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.fusion-health-top strong {
+  overflow: hidden;
+  color: hsl(var(--fg-secondary));
+  font-size: 10px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fusion-health-top span {
+  color: hsl(var(--fg-primary));
+  font-family: JetBrains Mono, ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.fusion-health-bar {
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: hsl(var(--border) / 0.4);
+}
+
+.fusion-health-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, hsl(var(--accent) / 0.85), hsl(var(--warning) / 0.75));
+}
+
+.fusion-health-note {
+  display: block;
+  margin-top: 6px;
+  color: hsl(var(--fg-muted));
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .fusion-picks-top { grid-template-columns: minmax(0, 1fr); }
+  .fusion-prob-row { gap: 5px; }
+  .fusion-prob { padding: 7px 6px; }
+  .fusion-prob strong { font-size: 13px; }
+  .fusion-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+

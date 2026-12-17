@@ -154,6 +154,328 @@ def _build_research() -> dict:
         return {"ok": False, "error": str(exc)}
 
 
+def _has_table(con: sqlite3.Connection, table: str) -> bool:
+    try:
+        return con.execute(
+            "select 1 from sqlite_master where type='table' and name=?", (table,)
+        ).fetchone() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _row_get(row: sqlite3.Row, key: str, default=None):
+    try:
+        return row[key]
+    except (IndexError, KeyError):
+        return default
+
+
+def _json_obj(raw) -> dict:
+    try:
+        value = json.loads(raw) if raw else {}
+        return value if isinstance(value, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _num_or_none(raw):
+    try:
+        return float(raw) if raw not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _build_picks(con: sqlite3.Connection, real_names: dict[str, str]) -> dict:
+    """只取每个选股引擎最新一个交易日批次，按标的去重并保留最高质量分。"""
+    empty = {
+        "ok": False,
+        "error": None,
+        "latest_date": None,
+        "engine_count": 0,
+        "batch_count": 0,
+        "raw_candidate_count": 0,
+        "candidate_count": 0,
+        "batches": [],
+        "candidates": [],
+    }
+    if not _has_table(con, "pick_daily_batch") or not _has_table(con, "pick_candidate"):
+        return {**empty, "error": "pick_daily_batch / pick_candidate 表不存在"}
+    try:
+        batch_rows = con.execute(
+            "select id, engine, trade_date, env_state, status, candidate_cnt, empty_reason "
+            "from pick_daily_batch where ifnull(is_deleted,0)=0 "
+            "order by trade_date desc, id desc limit 80"
+        ).fetchall()
+        latest_batches: dict[str, sqlite3.Row] = {}
+        for row in batch_rows:
+            engine = (row["engine"] or "").strip()
+            if engine and engine not in latest_batches:
+                latest_batches[engine] = row
+        batches = [{
+            "engine": engine,
+            "batch_id": row["id"],
+            "trade_date": row["trade_date"],
+            "env_state": row["env_state"],
+            "status": row["status"],
+            "candidate_cnt": int(row["candidate_cnt"] or 0),
+            "empty_reason": row["empty_reason"],
+        } for engine, row in latest_batches.items()]
+        latest_date = max((b["trade_date"] or "" for b in batches), default=None)
+
+        has_evidence = _has_table(con, "pick_evidence")
+        merged: dict[str, dict] = {}
+        raw_count = 0
+        for engine, batch in latest_batches.items():
+            if has_evidence:
+                rows = con.execute(
+                    "select c.id, c.stock_code, c.stock_name, c.quality_score, c.advice, c.horizon, "
+                    "c.buy_zone, c.stop_loss, c.industry, "
+                    "e.signal_score, e.resonance_star, e.confidence, e.rr_ratio, e.bt_win_rate, e.bt_samples "
+                    "from pick_candidate c "
+                    "left join pick_evidence e on e.candidate_id = c.id and ifnull(e.is_deleted,0)=0 "
+                    "where c.batch_id = ? and ifnull(c.is_deleted,0)=0 "
+                    "order by c.quality_score desc, c.id desc limit 30",
+                    (batch["id"],),
+                ).fetchall()
+            else:
+                rows = con.execute(
+                    "select id, stock_code, stock_name, quality_score, advice, horizon, "
+                    "buy_zone, stop_loss, industry, "
+                    "null as signal_score, null as resonance_star, null as confidence, "
+                    "null as rr_ratio, null as bt_win_rate, null as bt_samples "
+                    "from pick_candidate where batch_id = ? and ifnull(is_deleted,0)=0 "
+                    "order by quality_score desc, id desc limit 30",
+                    (batch["id"],),
+                ).fetchall()
+            for row in rows:
+                raw_count += 1
+                symbol = _sym(row["stock_code"])
+                if not symbol:
+                    continue
+                name = (row["stock_name"] or "").strip() or real_names.get(symbol) or symbol
+                item = {
+                    "id": row["id"],
+                    "symbol": symbol,
+                    "name": name,
+                    "engine": engine,
+                    "engines": [engine],
+                    "trade_date": batch["trade_date"],
+                    "env_state": batch["env_state"],
+                    "quality_score": _num_or_none(row["quality_score"]),
+                    "advice": row["advice"],
+                    "horizon": row["horizon"],
+                    "buy_zone": row["buy_zone"],
+                    "stop_loss": _num_or_none(row["stop_loss"]),
+                    "industry": row["industry"],
+                    "signal_score": _num_or_none(row["signal_score"]),
+                    "resonance_star": int(row["resonance_star"]) if row["resonance_star"] not in (None, "") else None,
+                    "confidence": _num_or_none(row["confidence"]),
+                    "rr_ratio": _num_or_none(row["rr_ratio"]),
+                    "bt_win_rate": _num_or_none(row["bt_win_rate"]),
+                    "bt_samples": int(row["bt_samples"]) if row["bt_samples"] not in (None, "") else None,
+                }
+                prev = merged.get(symbol)
+                if prev is None:
+                    merged[symbol] = item
+                else:
+                    engines = sorted(set(prev.get("engines") or [prev["engine"]]) | {engine})
+                    if (item["quality_score"] or 0) > (prev["quality_score"] or 0):
+                        item["engines"] = engines
+                        merged[symbol] = item
+                    else:
+                        prev["engines"] = engines
+        candidates = sorted(
+            merged.values(),
+            key=lambda item: (-(item.get("quality_score") or 0), item.get("symbol") or ""),
+        )[:12]
+        return {
+            "ok": True,
+            "error": None,
+            "latest_date": latest_date,
+            "engine_count": len(batches),
+            "batch_count": len(batches),
+            "raw_candidate_count": raw_count,
+            "candidate_count": len(merged),
+            "batches": batches,
+            "candidates": candidates,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {**empty, "error": str(exc)}
+
+
+def _build_forecast(con: sqlite3.Connection) -> dict:
+    empty = {"ok": False, "available": False, "error": None}
+    if not _has_table(con, "market_forecast"):
+        return {**empty, "error": "market_forecast 表不存在"}
+    try:
+        row = con.execute(
+            "select * from market_forecast where ifnull(is_deleted,0)=0 "
+            "order by base_date desc, id desc limit 1"
+        ).fetchone()
+        if not row:
+            return {**empty, "ok": True, "error": "暂无市场研判记录"}
+        analysis = _json_obj(_row_get(row, "analysis_json"))
+        evidence = analysis.get("evidence")
+        if not isinstance(evidence, list):
+            evidence = []
+        return {
+            "ok": True,
+            "available": True,
+            "error": None,
+            "base_date": _row_get(row, "base_date"),
+            "target_date": _row_get(row, "target_date"),
+            "benchmark_code": _row_get(row, "benchmark_code"),
+            "benchmark_name": _row_get(row, "benchmark_name"),
+            "base_close": _num_or_none(_row_get(row, "base_close")),
+            "prob_up": _num_or_none(_row_get(row, "prob_up")),
+            "prob_flat": _num_or_none(_row_get(row, "prob_flat")),
+            "prob_down": _num_or_none(_row_get(row, "prob_down")),
+            "expected_return": _num_or_none(_row_get(row, "expected_return")),
+            "return_p10": _num_or_none(_row_get(row, "return_p10")),
+            "return_p90": _num_or_none(_row_get(row, "return_p90")),
+            "confidence": _row_get(row, "confidence"),
+            "sample_size": _row_get(row, "sample_size"),
+            "model_version": _row_get(row, "model_version"),
+            "is_reference_only": bool(_row_get(row, "is_reference_only")),
+            "predicted_label": _row_get(row, "predicted_label"),
+            "actual_return": _num_or_none(_row_get(row, "actual_return")),
+            "actual_label": _row_get(row, "actual_label"),
+            "direction_hit": _row_get(row, "direction_hit"),
+            "reviewed_at": _row_get(row, "reviewed_at"),
+            "generated_at": _row_get(row, "generated_at"),
+            "analysis_summary": str(analysis.get("summary") or "").strip(),
+            "evidence": [str(item) for item in evidence[:3]],
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {**empty, "error": str(exc)}
+
+
+def _build_judgment(con: sqlite3.Connection) -> dict:
+    empty = {"ok": False, "available": False, "error": None}
+    if not _has_table(con, "model_judgment"):
+        return {**empty, "error": "model_judgment 表不存在"}
+    try:
+        row = con.execute(
+            "select id, trade_date, provider, pick_target, pick_logic, risk_tips, "
+            "is_reference_only, is_simulated, update_time "
+            "from model_judgment where ifnull(is_deleted,0)=0 "
+            "order by trade_date desc, id desc limit 1"
+        ).fetchone()
+        if not row:
+            return {**empty, "ok": True, "error": "暂无模型研判记录"}
+        return {
+            "ok": True,
+            "available": True,
+            "error": None,
+            "id": row["id"],
+            "trade_date": row["trade_date"],
+            "provider": row["provider"],
+            "pick_target": (row["pick_target"] or "").strip(),
+            "pick_logic": (row["pick_logic"] or "").strip(),
+            "risk_tips": (row["risk_tips"] or "").strip(),
+            "is_reference_only": bool(row["is_reference_only"]),
+            "is_simulated": bool(row["is_simulated"]),
+            "update_time": row["update_time"],
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {**empty, "error": str(exc)}
+
+
+def _build_strategy_health(con: sqlite3.Connection) -> dict:
+    empty = {
+        "ok": False,
+        "error": None,
+        "strategy_count": 0,
+        "env_rows": 0,
+        "normal_count": 0,
+        "invalid_count": 0,
+        "avg_rolling10_win": None,
+        "items": [],
+        "skill": {"available": False},
+    }
+    if not _has_table(con, "strategy_health"):
+        return {**empty, "error": "strategy_health 表不存在"}
+    try:
+        rows = con.execute(
+            "select strategy, env_state, rolling10_win, gap_vs_all, status, check_date "
+            "from strategy_health where ifnull(is_deleted,0)=0 "
+            "order by check_date desc, id desc limit 300"
+        ).fetchall()
+        latest: dict[tuple[str, str], sqlite3.Row] = {}
+        for row in rows:
+            strategy = (row["strategy"] or "").strip()
+            env_state = (row["env_state"] or "").strip()
+            if strategy and env_state:
+                latest.setdefault((strategy, env_state), row)
+        grouped: dict[str, list[sqlite3.Row]] = {}
+        for (strategy, _), row in latest.items():
+            grouped.setdefault(strategy, []).append(row)
+
+        items = []
+        normal_total = 0
+        invalid_total = 0
+        win_values: list[float] = []
+        for strategy, envs in grouped.items():
+            wins = [_num_or_none(row["rolling10_win"]) for row in envs]
+            valid_wins = [value for value in wins if value is not None]
+            gaps = [_num_or_none(row["gap_vs_all"]) for row in envs]
+            valid_gaps = [value for value in gaps if value is not None]
+            normal = sum(1 for row in envs if (row["status"] or "").lower() == "normal")
+            invalid = sum(1 for row in envs if (row["status"] or "").lower() == "invalid")
+            normal_total += normal
+            invalid_total += invalid
+            win_values.extend(valid_wins)
+            items.append({
+                "strategy": strategy,
+                "env_count": len(envs),
+                "avg_win": round(sum(valid_wins) / len(valid_wins), 1) if valid_wins else None,
+                "worst_gap": round(min(valid_gaps), 2) if valid_gaps else None,
+                "normal_count": normal,
+                "invalid_count": invalid,
+                "envs": [{
+                    "env_state": row["env_state"],
+                    "rolling10_win": _num_or_none(row["rolling10_win"]),
+                    "gap_vs_all": _num_or_none(row["gap_vs_all"]),
+                    "status": row["status"],
+                    "check_date": row["check_date"],
+                } for row in sorted(envs, key=lambda r: r["env_state"] or "")],
+            })
+        items.sort(key=lambda item: (-(item["avg_win"] or 0), item["strategy"]))
+
+        skill = {"available": False}
+        if _has_table(con, "strategy_skill"):
+            skill_rows = con.execute(
+                "select state, win_rate_3d, enabled from strategy_skill where ifnull(is_deleted,0)=0"
+            ).fetchall()
+            state_counts: dict[str, int] = {}
+            skill_wins: list[float] = []
+            for row in skill_rows:
+                state = (row["state"] or "").strip() or "未知"
+                state_counts[state] = state_counts.get(state, 0) + 1
+                win = _num_or_none(row["win_rate_3d"])
+                if win is not None:
+                    skill_wins.append(win)
+            skill = {
+                "available": True,
+                "enabled_count": sum(1 for row in skill_rows if row["enabled"]),
+                "state_counts": state_counts,
+                "avg_win_rate_3d": round(sum(skill_wins) / len(skill_wins), 1) if skill_wins else None,
+            }
+        return {
+            "ok": True,
+            "error": None,
+            "strategy_count": len(items),
+            "env_rows": len(latest),
+            "normal_count": normal_total,
+            "invalid_count": invalid_total,
+            "avg_rolling10_win": round(sum(win_values) / len(win_values), 1) if win_values else None,
+            "items": items,
+            "skill": skill,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {**empty, "error": str(exc)}
+
+
 def _build_stock_monitor() -> dict:
     try:
         con = _connect("stock_monitor.db")
@@ -315,6 +637,11 @@ def _build_stock_monitor() -> dict:
             else:
                 positions_note = f"当前 open 持仓数为 {len(positions)}，权益快照为最近一次收盘权益。"
 
+            picks = _build_picks(con, real_names)
+            forecast = _build_forecast(con)
+            judgment = _build_judgment(con)
+            strategy_health = _build_strategy_health(con)
+
             return {
                 "ok": True,
                 "demo_mode": demo_mode,
@@ -334,6 +661,10 @@ def _build_stock_monitor() -> dict:
                 "positions_note": positions_note,
                 "trade_plans": plans,
                 "trade_plan_count": len(plans),
+                "picks": picks,
+                "forecast": forecast,
+                "judgment": judgment,
+                "strategy_health": strategy_health,
             }
         finally:
             con.close()
@@ -772,6 +1103,51 @@ def _overview() -> dict:
             notes.append(
                 "权益快照与现金相同且历史最大回撤非零，疑似被重置；"
                 "当前按源库原值展示，未伪造回补。"
+            )
+        picks = stock_monitor.get("picks") or {}
+        if picks.get("ok") and picks.get("candidate_count"):
+            top = (picks.get("candidates") or [{}])[0]
+            top_score = top.get("quality_score")
+            top_label = f"{top.get('name') or ''} {top.get('symbol') or ''}".strip()
+            notes.append(
+                f"stock-monitor 最新选股批次 {picks.get('latest_date') or '日期未知'}"
+                f"（{picks.get('engine_count')} 个引擎）：去重后 {picks.get('candidate_count')} 只候选，"
+                f"最高质量分 {top_score:.2f}（{top_label}）。候选来自本地选股引擎，"
+                "尚未经过 TSP 样本外验证，只作研究参考。"
+                if top_score is not None else
+                f"stock-monitor 最新选股批次 {picks.get('latest_date') or '日期未知'}："
+                f"去重后 {picks.get('candidate_count')} 只候选，质量分缺失；只作研究参考。"
+            )
+        forecast = stock_monitor.get("forecast") or {}
+        if forecast.get("ok") and forecast.get("available"):
+            forecast_note = (
+                f"stock-monitor 次日研判（{forecast.get('benchmark_name') or '基准'} "
+                f"{forecast.get('base_date')} → {forecast.get('target_date')}）："
+                f"上涨/平盘/下跌概率 {forecast.get('prob_up')}% / {forecast.get('prob_flat')}% / "
+                f"{forecast.get('prob_down')}%，预期收益 {forecast.get('expected_return')}%，"
+                f"置信度 {forecast.get('confidence') or '未知'}。"
+            )
+            if forecast.get("direction_hit") is not None:
+                hit_text = "命中" if int(forecast.get("direction_hit") or 0) else "未命中"
+                forecast_note += f"目标日已复盘（{hit_text}），"
+            else:
+                forecast_note += "目标日尚未复盘，"
+            forecast_note += "模型输出只作参考，不构成涨跌预测。"
+            notes.append(forecast_note)
+        judgment = stock_monitor.get("judgment") or {}
+        if judgment.get("ok") and judgment.get("available"):
+            mode = "离线模拟输出" if judgment.get("is_simulated") else "模型输出"
+            notes.append(
+                f"stock-monitor 模型研判（{judgment.get('provider') or '未知来源'} "
+                f"{judgment.get('trade_date') or '日期未知'}）为{mode}，只用于本地复盘。"
+            )
+        strategy_health = stock_monitor.get("strategy_health") or {}
+        if strategy_health.get("ok") and strategy_health.get("strategy_count"):
+            notes.append(
+                f"stock-monitor 策略健康度：{strategy_health.get('strategy_count')} 个策略、"
+                f"{strategy_health.get('env_rows')} 条环境状态，正常 {strategy_health.get('normal_count')} 条、"
+                f"失效 {strategy_health.get('invalid_count')} 条，滚动 10 日胜率均值 "
+                f"{strategy_health.get('avg_rolling10_win')}%。"
             )
     if regime.get("ok"):
         latest_regime = regime.get("latest") or {}

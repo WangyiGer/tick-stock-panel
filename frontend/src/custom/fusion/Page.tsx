@@ -71,6 +71,129 @@ interface RiskAlert {
   reason: string
 }
 
+interface PickCandidate {
+  id: number
+  symbol: string
+  name: string
+  engine: string
+  engines?: string[]
+  trade_date: string | null
+  env_state?: string | null
+  quality_score: number | null
+  advice: string | null
+  horizon: string | null
+  buy_zone: string | null
+  stop_loss: number | null
+  industry: string | null
+  signal_score: number | null
+  resonance_star: number | null
+  confidence: number | null
+  rr_ratio: number | null
+  bt_win_rate: number | null
+  bt_samples: number | null
+}
+
+interface PickBatch {
+  engine: string
+  batch_id: number
+  trade_date: string | null
+  env_state: string | null
+  status: string | null
+  candidate_cnt: number
+  empty_reason: string | null
+}
+
+interface PicksData {
+  ok: boolean
+  error?: string | null
+  latest_date: string | null
+  engine_count: number
+  batch_count: number
+  raw_candidate_count: number
+  candidate_count: number
+  batches: PickBatch[]
+  candidates: PickCandidate[]
+}
+
+interface ForecastData {
+  ok: boolean
+  available: boolean
+  error?: string | null
+  base_date?: string | null
+  target_date?: string | null
+  benchmark_code?: string | null
+  benchmark_name?: string | null
+  base_close?: number | null
+  prob_up?: number | null
+  prob_flat?: number | null
+  prob_down?: number | null
+  expected_return?: number | null
+  return_p10?: number | null
+  return_p90?: number | null
+  confidence?: string | null
+  sample_size?: number | null
+  model_version?: string | null
+  is_reference_only?: boolean
+  predicted_label?: string | null
+  actual_return?: number | null
+  actual_label?: string | null
+  direction_hit?: number | boolean | null
+  reviewed_at?: string | null
+  generated_at?: string | null
+  analysis_summary?: string
+  evidence?: string[]
+}
+
+interface JudgmentData {
+  ok: boolean
+  available: boolean
+  error?: string | null
+  id?: number
+  trade_date?: string | null
+  provider?: string | null
+  pick_target?: string
+  pick_logic?: string
+  risk_tips?: string
+  is_reference_only?: boolean
+  is_simulated?: boolean
+  update_time?: string | null
+}
+
+interface StrategyHealthEnv {
+  env_state: string
+  rolling10_win: number | null
+  gap_vs_all: number | null
+  status: string
+  check_date: string | null
+}
+
+interface StrategyHealthItem {
+  strategy: string
+  env_count: number
+  avg_win: number | null
+  worst_gap: number | null
+  normal_count: number
+  invalid_count: number
+  envs: StrategyHealthEnv[]
+}
+
+interface StrategyHealthData {
+  ok: boolean
+  error?: string | null
+  strategy_count: number
+  env_rows: number
+  normal_count: number
+  invalid_count: number
+  avg_rolling10_win: number | null
+  items: StrategyHealthItem[]
+  skill?: {
+    available: boolean
+    enabled_count?: number
+    state_counts?: Record<string, number>
+    avg_win_rate_3d?: number | null
+  }
+}
+
 interface StockMonitor extends SourceStatus {
   demo_mode: boolean
   cash_remark: string
@@ -89,6 +212,10 @@ interface StockMonitor extends SourceStatus {
   positions_note: string
   trade_plans: TradePlan[]
   trade_plan_count: number
+  picks?: PicksData
+  forecast?: ForecastData
+  judgment?: JudgmentData
+  strategy_health?: StrategyHealthData
 }
 
 interface BacktestStats {
@@ -363,6 +490,31 @@ const ALERT_LABEL: Record<string, string> = {
   emotion_fade: '情绪退潮',
   stop_loss: '止损预警',
   position: '持仓风险',
+}
+
+const ENGINE_LABEL: Record<string, string> = {
+  screener: '盘后筛选',
+  morning: '早盘选股',
+  tail: '尾盘选股',
+  micro_dragon: '微龙',
+  low_vol: '低波',
+  dividend: '红利',
+  value_turn: '价值反转',
+  quality_growth: '质量成长',
+  industry_hot: '行业热点',
+  reversal: '反转',
+}
+
+const HORIZON_LABEL: Record<string, string> = {
+  short: '短线',
+  swing: '波段',
+  long: '中长线',
+}
+
+const CONFIDENCE_LABEL: Record<string, string> = {
+  low: '低',
+  medium: '中',
+  high: '高',
 }
 
 function Tag({
@@ -840,6 +992,20 @@ export function FusionPage() {
     && openPositions.every((position) => position.unrealized_pnl != null)
     ? openPositions.reduce((sum, position) => sum + (position.unrealized_pnl ?? 0), 0)
     : null
+  const picks = sm.picks
+  const forecast = sm.forecast
+  const judgment = sm.judgment
+  const strategyHealth = sm.strategy_health
+  const pickCandidates = picks?.candidates ?? []
+  const pickBatches = picks?.batches ?? []
+  const strategyItems = strategyHealth?.items ?? []
+  const forecastAvailable = !!forecast?.ok && !!forecast?.available
+  const judgmentAvailable = !!judgment?.ok && !!judgment?.available
+  const forecastProbs = [
+    { label: '上涨', value: forecast?.prob_up ?? null, tone: 'up' },
+    { label: '平盘', value: forecast?.prob_flat ?? null, tone: 'flat' },
+    { label: '下跌', value: forecast?.prob_down ?? null, tone: 'down' },
+  ]
 
   return (
     <div className="fusion-page">
@@ -1528,6 +1694,208 @@ export function FusionPage() {
               )}
             </div>
           </details>
+        </Panel>
+
+        <Panel className="fusion-picks">
+          <PanelHead
+            icon={Sparkles}
+            title="选股与研判"
+            kicker="STOCK MONITOR · PICKS & FORECAST"
+            aside={(
+              <>
+                <Tag tone="accent">{picks?.candidate_count ?? 0} 只候选</Tag>
+                {picks?.latest_date && <Tag>{picks.latest_date}</Tag>}
+                {picks?.engine_count ? <Tag>{picks.engine_count} 个引擎</Tag> : null}
+                {strategyHealth?.ok && (
+                  <Tag tone={strategyHealth.normal_count >= strategyHealth.env_rows ? 'good' : 'warn'}>
+                    策略正常 {strategyHealth.normal_count}/{strategyHealth.env_rows}
+                  </Tag>
+                )}
+              </>
+            )}
+          />
+          <div className="fusion-picks-top">
+            <div className="fusion-forecast">
+              <div className="fusion-subhead">
+                <span>次日市场研判</span>
+                <Tag tone="warn">{forecast?.is_reference_only ? '参考模型' : '模型输出'}</Tag>
+              </div>
+              {forecastAvailable ? (
+                <>
+                  <div className="fusion-forecast-title">
+                    <strong>{forecast?.benchmark_name || forecast?.benchmark_code || '基准'}</strong>
+                    <span>{fmtDate(forecast?.base_date)} → {fmtDate(forecast?.target_date)}</span>
+                  </div>
+                  <div className="fusion-prob-row">
+                    {forecastProbs.map((item) => (
+                      <div className={`fusion-prob fusion-prob-${item.tone}`} key={item.label}>
+                        <span>{item.label}</span>
+                        <strong>{fmtPct(item.value)}</strong>
+                        <div className="fusion-prob-track">
+                          <i style={{ width: `${Math.max(0, Math.min(100, item.value ?? 0))}%` }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="fusion-forecast-meta">
+                    <span>预期收益 <strong className={returnTone(forecast?.expected_return)}>{fmtSignedPct(forecast?.expected_return)}</strong></span>
+                    <span>区间 <strong>{fmtSignedPct(forecast?.return_p10)} ~ {fmtSignedPct(forecast?.return_p90)}</strong></span>
+                    <span>置信度 <strong>{CONFIDENCE_LABEL[forecast?.confidence || ''] || forecast?.confidence || '—'}</strong></span>
+                    <span>相似样本 <strong>{fmtNum(forecast?.sample_size)}</strong></span>
+                  </div>
+                  {forecast?.analysis_summary && (
+                    <p className="fusion-forecast-summary">{forecast.analysis_summary}</p>
+                  )}
+                  <div className="fusion-forecast-review">
+                    {forecast?.direction_hit != null
+                      ? `目标日已复盘 · ${Number(forecast.direction_hit) ? '方向命中' : '方向未命中'}（实际 ${fmtSignedPct(forecast?.actual_return)}）`
+                      : '目标日尚未复盘；概率与预期收益均为模型参考输出。'}
+                  </div>
+                </>
+              ) : (
+                <div className="fusion-empty-note">
+                  暂无市场研判记录{forecast?.error ? `：${forecast.error}` : '。'}
+                </div>
+              )}
+            </div>
+            <div className="fusion-judgment">
+              <div className="fusion-subhead">
+                <span>模型研判</span>
+                <Tag tone={judgment?.is_simulated ? 'warn' : 'accent'}>
+                  {judgment?.is_simulated ? '离线模拟' : '参考输出'}
+                </Tag>
+              </div>
+              {judgmentAvailable ? (
+                <>
+                  <div className="fusion-judgment-head">
+                    <strong>{judgment?.provider || '模型'}</strong>
+                    <span>{fmtDate(judgment?.trade_date)}</span>
+                  </div>
+                  <div className="fusion-judgment-row">
+                    <span>关注方向</span>
+                    <p>{judgment?.pick_target || '—'}</p>
+                  </div>
+                  <div className="fusion-judgment-row">
+                    <span>执行逻辑</span>
+                    <p>{judgment?.pick_logic || '—'}</p>
+                  </div>
+                  <div className="fusion-judgment-row">
+                    <span>风险提示</span>
+                    <p>{judgment?.risk_tips || '—'}</p>
+                  </div>
+                </>
+              ) : (
+                <div className="fusion-empty-note">
+                  暂无模型研判记录{judgment?.error ? `：${judgment.error}` : '。'}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {pickCandidates.length > 0 ? (
+            <>
+              <div className="fusion-table-wrap">
+                <table role="table" className="fusion-table fusion-picks-table" aria-label="stock-monitor 选股候选">
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">标的 / 行业</th>
+                      <th scope="col" role="columnheader">引擎 / 周期</th>
+                      <th scope="col" role="columnheader">质量分</th>
+                      <th scope="col" role="columnheader">建议</th>
+                      <th scope="col" role="columnheader">买入区间</th>
+                      <th scope="col" role="columnheader">止损</th>
+                      <th scope="col" role="columnheader">信号 / 共振</th>
+                      <th scope="col" role="columnheader">历史胜率 / 样本</th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {pickCandidates.map((item) => (
+                      <tr role="row" key={item.id}>
+                        <td role="cell">
+                          <strong>{item.name}</strong>
+                          <span className="fusion-cell-sub">{item.symbol}{item.industry ? ` · ${item.industry}` : ''}</span>
+                        </td>
+                        <td role="cell">
+                          {(item.engines && item.engines.length > 0 ? item.engines : [item.engine])
+                            .map((engine) => ENGINE_LABEL[engine] || engine)
+                            .join(' / ')}
+                          {item.horizon ? <span className="fusion-cell-sub">{HORIZON_LABEL[item.horizon] || item.horizon}</span> : null}
+                        </td>
+                        <td role="cell"><strong>{item.quality_score?.toFixed(1) ?? '—'}</strong></td>
+                        <td role="cell">{item.advice || '—'}</td>
+                        <td role="cell">{item.buy_zone || '—'}</td>
+                        <td role="cell">{fmtPrice(item.stop_loss)}</td>
+                        <td role="cell">
+                          {item.signal_score?.toFixed(1) ?? '—'}
+                          <span className="fusion-cell-sub">
+                            {item.resonance_star != null ? `${item.resonance_star}★` : '—'}
+                            {item.confidence != null ? ` · 置信 ${(item.confidence * 100).toFixed(0)}%` : ''}
+                          </span>
+                        </td>
+                        <td role="cell">
+                          {item.bt_win_rate != null ? `${item.bt_win_rate.toFixed(1)}%` : '—'}
+                          <span className="fusion-cell-sub">{item.bt_samples != null ? `${item.bt_samples} 样本` : '—'}</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="fusion-picks-foot">
+                <span>
+                  最新批次 {fmtDate(picks?.latest_date)} · {pickBatches.length} 个引擎 · 原始 {fmtNum(picks?.raw_candidate_count)} 条 → 去重 {fmtNum(picks?.candidate_count)} 只
+                </span>
+                <span>候选来自 stock-monitor 本地选股引擎，未经过 TSP 样本外验证。</span>
+              </div>
+            </>
+          ) : (
+            <div className="fusion-empty-note">
+              {picks?.ok ? '最新批次暂无候选。' : `选股数据不可用${picks?.error ? `：${picks.error}` : ''}。`}
+            </div>
+          )}
+
+          {strategyHealth?.ok && strategyItems.length > 0 && (
+            <div className="fusion-health">
+              <div className="fusion-health-head">
+                <span>策略健康度 · 滚动 10 日胜率</span>
+                <span>
+                  {strategyHealth.strategy_count} 个策略 · 均值 {fmtPct(strategyHealth.avg_rolling10_win)}
+                  {strategyHealth.skill?.available && strategyHealth.skill.state_counts
+                    ? ` · 技能强化 ${strategyHealth.skill.state_counts['强化'] ?? 0} / 淘汰 ${strategyHealth.skill.state_counts['淘汰'] ?? 0}`
+                    : ''}
+                </span>
+              </div>
+              <div className="fusion-health-grid">
+                {strategyItems.map((item) => (
+                  <div className="fusion-health-item" key={item.strategy}>
+                    <div className="fusion-health-top">
+                      <strong>{ENGINE_LABEL[item.strategy] || item.strategy}</strong>
+                      <span>{fmtPct(item.avg_win)}</span>
+                    </div>
+                    <div className="fusion-health-bar">
+                      <i style={{ width: `${Math.max(4, Math.min(100, item.avg_win ?? 0))}%` }} />
+                    </div>
+                    <span className="fusion-health-note">
+                      {item.normal_count}/{item.env_count} 环境正常
+                      {item.worst_gap != null ? ` · 最差差 ${fmtSignedPp(item.worst_gap)}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="fusion-callout fusion-callout-warn">
+            <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />
+            <span>
+              <strong>选股与研判只作研究候选：</strong>
+              {rg.ok && !rg.strong_only_allowed
+                ? `当前环境 ${rg.latest?.label || '—'}，仅强势策略暂停开新仓，候选先观察。`
+                : '即使环境允许，也要结合 TSP 回测结论与止损纪律复核。'}
+              {judgment?.is_simulated ? ' 模型研判为离线模拟输出，不代表真实模型结论。' : ''}
+              {forecast?.is_reference_only ? ' 市场研判为参考模型输出，不构成涨跌预测。' : ''}
+            </span>
+          </div>
         </Panel>
 
         <div className="fusion-main-grid">
