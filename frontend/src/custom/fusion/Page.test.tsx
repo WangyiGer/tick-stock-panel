@@ -46,6 +46,30 @@ const overview = {
     positions_note: '当前为演示账户，open 持仓 0 笔，不是真实持仓。',
     trade_plans: [],
     trade_plan_count: 0,
+    news_feed: {
+      ok: true,
+      error: null,
+      news_count: 1,
+      announcement_count: 1,
+      news: [{
+        id: 1,
+        title: '银行板块午后走强',
+        summary: '本地缓存快讯摘要',
+        source: 'sina_7x24',
+        url: 'https://example.com/n1',
+        published_at: '2026-12-04 15:10:00',
+        tags: ['平安银行'],
+      }],
+      announcements: [{
+        id: 1,
+        stock_code: '000001.SZ',
+        stock_name: '平安银行',
+        title: '平安银行:关于2026年中期分红的公告',
+        source: 'eastmoney',
+        url: 'https://example.com/a1',
+        published_at: '2026-12-04',
+      }],
+    },
   },
   regime: {
     ok: true,
@@ -142,9 +166,12 @@ it('真实接口返回后展示账户口径、风险标签与同步失败恢复�
   vi.stubGlobal('fetch', fetchMock)
 
   const host = await renderPage()
-  await waitForText(host, '监控联动')
+  await waitForText(host, '工作台总览')
 
+  expect(host.textContent).toContain('工作台总览')
+  expect(host.textContent).toContain('TSP 量化工作台')
   expect(host.textContent).toContain('演示台账 · 非实盘')
+  expect(host.textContent).not.toContain('原工作台')
   expect(host.textContent).toContain('不是真实持仓')
   expect(host.textContent).toContain('60.00')
   expect(host.textContent).toContain('弱势')
@@ -170,7 +197,7 @@ it('接口失败时展示可重试的错误状态', async () => {
   const host = await renderPage()
   await waitForText(host, '融合数据加载失败')
 
-  expect(host.textContent).toContain('联动接口 HTTP 500')
+  expect(host.textContent).toContain('总览接口 HTTP 500')
   expect([...host.querySelectorAll('button')].some((button) => button.textContent?.includes('重试'))).toBe(true)
 })
 
@@ -292,7 +319,7 @@ it('补长历史按钮向融合接口提交 2021-01-04 起点，失败时给出�
   vi.stubGlobal('fetch', fetchMock)
 
   const host = await renderPage()
-  await waitForText(host, '监控联动')
+  await waitForText(host, '工作台总览')
 
   const backfillButton = [...host.querySelectorAll('button')]
     .find((button) => button.textContent?.includes('补长历史'))
@@ -411,6 +438,24 @@ it('展示选股与研判融合区，并标注模拟输出与研究口径', asyn
   expect(host.textContent).toContain('策略健康度')
   expect(host.textContent).toContain('策略正常 3/4')
   expect(host.textContent).toContain('当前环境 弱势，仅强势策略暂停开新仓，候选先观察')
+})
+
+it('展示本地资讯与公告，并保留来源链接与口径提示', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(jsonResponse(overview))))
+
+  const host = await renderPage()
+  await waitForText(host, '本地资讯与公告')
+
+  expect(host.textContent).toContain('1 条快讯')
+  expect(host.textContent).toContain('1 条公告')
+  expect(host.textContent).toContain('银行板块午后走强')
+  expect(host.textContent).toContain('平安银行:关于2026年中期分红的公告')
+  expect(host.textContent).toContain('2026-12-04 15:10')
+  expect(host.textContent).toContain('不构成投资建议')
+  const links = [...host.querySelectorAll<HTMLAnchorElement>('a.fusion-news-title')]
+  expect(links.map((link) => link.href)).toEqual(['https://example.com/n1', 'https://example.com/a1'])
+  expect(links.every((link) => link.target === '_blank')).toBe(true)
 })
 
 it('stock-monitor 不可读时页面不崩，并显示数据源警告', async () => {

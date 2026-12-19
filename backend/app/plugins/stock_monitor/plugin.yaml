@@ -1,5 +1,5 @@
 name: stock_monitor
-display_name: "Stock Monitor 真实库"
+display_name: "TSP 本地行情库"
 runtime: none
 entry: app.plugins.stock_monitor.provider:StockMonitorProvider
 check: app.plugins.stock_monitor.provider:availability

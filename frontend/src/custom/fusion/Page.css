@@ -1209,3 +1209,121 @@
   .fusion-health-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+
+/* ── 本地资讯与公告 ───────────────────────────────────────────── */
+.fusion-news-panel {
+  min-width: 0;
+}
+
+.fusion-news-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fusion-news-col {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid hsl(var(--border) / 0.5);
+  border-radius: 10px;
+  background: hsl(var(--elevated) / 0.14);
+}
+
+.fusion-news-col-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid hsl(var(--border) / 0.4);
+}
+
+.fusion-news-col-head strong {
+  color: hsl(var(--fg-secondary));
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fusion-news-col-head span {
+  color: hsl(var(--fg-muted));
+  font-size: 8.5px;
+}
+
+.fusion-news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 2px;
+}
+
+.fusion-news-item {
+  min-width: 0;
+  padding: 9px 0;
+  border-bottom: 1px solid hsl(var(--border) / 0.28);
+}
+
+.fusion-news-item:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.fusion-news-title {
+  display: -webkit-box;
+  overflow: hidden;
+  color: hsl(var(--fg-primary));
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.55;
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+a.fusion-news-title:hover {
+  color: hsl(var(--accent));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fusion-news-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 5px;
+  color: hsl(var(--fg-muted));
+  font-family: Inter, "PingFang SC", sans-serif;
+  font-size: 8.5px;
+  line-height: 1.4;
+}
+
+.fusion-news-summary {
+  display: -webkit-box;
+  margin: 5px 0 0;
+  overflow: hidden;
+  color: hsl(var(--fg-muted));
+  font-size: 9.5px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.fusion-news-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+  color: hsl(var(--fg-muted));
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.fusion-news-foot svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+@media (max-width: 720px) {
+  .fusion-news-grid { grid-template-columns: minmax(0, 1fr); }
+}

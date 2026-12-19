@@ -889,8 +889,8 @@ export function Layout() {
               style={{ color: BRAND }}
             />
             {!railMode && (
-              <div className="font-semibold text-[11px] uppercase tracking-[0.12em] text-foreground/90 whitespace-nowrap">
-                Tick Stock Panel
+              <div className="font-semibold text-[11px] tracking-[0.06em] text-foreground/90 whitespace-nowrap">
+                TSP 量化工作台
               </div>
             )}
             {/* 收起/展开 按钮 (桌面三态循环) / 移动端抽屉关闭按钮 */}

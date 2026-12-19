@@ -18,10 +18,10 @@
 ;   - 卸载入口 (控制面板可见)
 ; ===========================================================================
 
-#define MyAppName          "TSP"
-#define MyAppNameEN       "Tick Stock Panel"
+#define MyAppName          "TSP 量化工作台"
+#define MyAppNameEN       "TSP Quant Workbench"
 #define MyAppExeName      "TSP.exe"
-#define MyAppPublisher    "TSP"
+#define MyAppPublisher    "WangyiGer"
 
 ; 版本号: 从 frontend/package.json 读取, 与 Release tag 保持一致
 ; 手动指定更可靠 (CI 传入 /DMyAppVersion)
@@ -45,7 +45,7 @@ UsePreviousAppDir=yes
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=Output
-OutputBaseFilename=TSP-Setup-{#MyAppVersion}
+OutputBaseFilename=TSP-Quant-Workbench-Setup-{#MyAppVersion}
 
 ; 关键: 不需要管理员权限, 永不弹 UAC
 ; 装到 D 盘普通目录 (非 Program Files) 不需要管理员权限
@@ -147,9 +147,9 @@ end;
 function GetDefaultInstallDir(Param: String): String;
 begin
   if DirExists('D:\') then
-    Result := 'D:\TSP'
+    Result := 'D:\TSP量化工作台'
   else
-    Result := ExpandConstant('{localappdata}\Programs\TSP');
+    Result := ExpandConstant('{localappdata}\Programs\TSP量化工作台');
 end;
 
 // ── 安装完成后: 通知外壳刷新图标缓存 ─────────────────────────────

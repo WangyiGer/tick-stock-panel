@@ -185,6 +185,104 @@ def _num_or_none(raw):
         return None
 
 
+def _trim_text(raw, limit: int) -> str:
+    text = " ".join(str(raw or "").split())
+    return text if len(text) <= limit else text[: max(0, limit - 1)].rstrip() + "…"
+
+
+def _news_tags(raw, real_names: dict[str, str]) -> list[str]:
+    """把 market_news.symbols 里的 sh600519 / 600519.SH 转成可读名称，最多返回前 2 个。"""
+    tags: list[str] = []
+    for token in str(raw or "").replace(",", " ").split():
+        code = _sym(token)
+        if not code:
+            continue
+        label = real_names.get(code) or code
+        if label not in tags:
+            tags.append(label)
+        if len(tags) >= 2:
+            break
+    return tags
+
+
+def _build_news_feed(real_names: dict[str, str]) -> dict:
+    """读取 real_market.db 里缓存的本地资讯与公告，只展示最新少量条目。"""
+    empty = {
+        "ok": False,
+        "error": None,
+        "news": [],
+        "announcements": [],
+        "news_count": 0,
+        "announcement_count": 0,
+    }
+    try:
+        con = _connect("real_market.db")
+        try:
+            news: list[dict] = []
+            announcements: list[dict] = []
+            if _has_table(con, "market_news"):
+                cols = {row[1] for row in con.execute("pragma table_info('market_news')")}
+                order = " order by published_at desc, id desc" if "published_at" in cols else " order by id desc"
+                select_cols = [
+                    col if col in cols else f"null as {col}"
+                    for col in ("id", "title", "summary", "source", "url", "published_at", "symbols")
+                ]
+                try:
+                    rows = con.execute(
+                        f"select {', '.join(select_cols)} from market_news{order} limit 8"
+                    ).fetchall()
+                except Exception:  # noqa: BLE001
+                    rows = []
+                for row in rows:
+                    item = dict(row)
+                    news.append({
+                        "id": item.get("id"),
+                        "title": _trim_text(item.get("title"), 96),
+                        "summary": _trim_text(item.get("summary"), 150),
+                        "source": str(item.get("source") or "本地快讯").strip(),
+                        "url": str(item.get("url") or "").strip(),
+                        "published_at": str(item.get("published_at") or "").strip() or None,
+                        "tags": _news_tags(item.get("symbols"), real_names),
+                    })
+            if _has_table(con, "market_announcement"):
+                cols = {row[1] for row in con.execute("pragma table_info('market_announcement')")}
+                order = " order by published_at desc, id desc" if "published_at" in cols else " order by id desc"
+                select_cols = [
+                    col if col in cols else f"null as {col}"
+                    for col in ("id", "stock_code", "title", "url", "published_at", "source")
+                ]
+                try:
+                    rows = con.execute(
+                        f"select {', '.join(select_cols)} from market_announcement{order} limit 8"
+                    ).fetchall()
+                except Exception:  # noqa: BLE001
+                    rows = []
+                for row in rows:
+                    item = dict(row)
+                    symbol = _sym(str(item.get("stock_code") or ""))
+                    announcements.append({
+                        "id": item.get("id"),
+                        "stock_code": symbol or None,
+                        "stock_name": real_names.get(symbol) or symbol or None,
+                        "title": _trim_text(item.get("title"), 96),
+                        "url": str(item.get("url") or "").strip(),
+                        "published_at": str(item.get("published_at") or "").strip() or None,
+                        "source": str(item.get("source") or "本地公告").strip(),
+                    })
+            return {
+                "ok": bool(news or announcements),
+                "error": None,
+                "news": news,
+                "announcements": announcements,
+                "news_count": len(news),
+                "announcement_count": len(announcements),
+            }
+        finally:
+            con.close()
+    except Exception as exc:  # noqa: BLE001
+        return {**empty, "error": str(exc)}
+
+
 def _build_picks(con: sqlite3.Connection, real_names: dict[str, str]) -> dict:
     """只取每个选股引擎最新一个交易日批次，按标的去重并保留最高质量分。"""
     empty = {
@@ -641,6 +739,7 @@ def _build_stock_monitor() -> dict:
             forecast = _build_forecast(con)
             judgment = _build_judgment(con)
             strategy_health = _build_strategy_health(con)
+            news_feed = _build_news_feed(real_names)
 
             return {
                 "ok": True,
@@ -665,6 +764,7 @@ def _build_stock_monitor() -> dict:
                 "forecast": forecast,
                 "judgment": judgment,
                 "strategy_health": strategy_health,
+                "news_feed": news_feed,
             }
         finally:
             con.close()
@@ -1084,21 +1184,21 @@ def _overview() -> dict:
         cash = stock_monitor.get("cash")
         if demo_mode:
             notes.append(
-                "stock-monitor 当前为演示账户；权益、持仓、交易计划和预警仅用于联调，"
+                "工作台台账当前为演示账户；权益、持仓、交易计划和预警仅用于联调，"
                 "不是真实账户，历史备份中的 149.65 万和 5 笔持仓也是演示数据。"
             )
         if equity is not None:
             label = "演示权益快照" if demo_mode else "权益快照"
             notes.append(
-                f"stock-monitor {label} {equity:,.2f}"
+                f"工作台台账 {label} {equity:,.2f}"
                 f"（{stock_monitor.get('equity_date') or '日期未知'}），"
                 f"现金 {cash:,.2f}。" if cash is not None else
-                f"stock-monitor {label} {equity:,.2f}"
+                f"工作台台账 {label} {equity:,.2f}"
                 f"（{stock_monitor.get('equity_date') or '日期未知'}）。"
             )
         drawdown = stock_monitor.get("max_drawdown_pct")
         if drawdown is not None:
-            notes.append(f"stock-monitor 历史最大回撤 {drawdown:.2f}%。")
+            notes.append(f"工作台台账历史最大回撤 {drawdown:.2f}%。")
         if stock_monitor.get("equity_reset_suspected"):
             notes.append(
                 "权益快照与现金相同且历史最大回撤非零，疑似被重置；"
@@ -1110,18 +1210,18 @@ def _overview() -> dict:
             top_score = top.get("quality_score")
             top_label = f"{top.get('name') or ''} {top.get('symbol') or ''}".strip()
             notes.append(
-                f"stock-monitor 最新选股批次 {picks.get('latest_date') or '日期未知'}"
+                f"工作台最新选股批次 {picks.get('latest_date') or '日期未知'}"
                 f"（{picks.get('engine_count')} 个引擎）：去重后 {picks.get('candidate_count')} 只候选，"
                 f"最高质量分 {top_score:.2f}（{top_label}）。候选来自本地选股引擎，"
                 "尚未经过 TSP 样本外验证，只作研究参考。"
                 if top_score is not None else
-                f"stock-monitor 最新选股批次 {picks.get('latest_date') or '日期未知'}："
+                f"工作台最新选股批次 {picks.get('latest_date') or '日期未知'}："
                 f"去重后 {picks.get('candidate_count')} 只候选，质量分缺失；只作研究参考。"
             )
         forecast = stock_monitor.get("forecast") or {}
         if forecast.get("ok") and forecast.get("available"):
             forecast_note = (
-                f"stock-monitor 次日研判（{forecast.get('benchmark_name') or '基准'} "
+                f"工作台次日研判（{forecast.get('benchmark_name') or '基准'} "
                 f"{forecast.get('base_date')} → {forecast.get('target_date')}）："
                 f"上涨/平盘/下跌概率 {forecast.get('prob_up')}% / {forecast.get('prob_flat')}% / "
                 f"{forecast.get('prob_down')}%，预期收益 {forecast.get('expected_return')}%，"
@@ -1138,16 +1238,23 @@ def _overview() -> dict:
         if judgment.get("ok") and judgment.get("available"):
             mode = "离线模拟输出" if judgment.get("is_simulated") else "模型输出"
             notes.append(
-                f"stock-monitor 模型研判（{judgment.get('provider') or '未知来源'} "
+                f"工作台模型研判（{judgment.get('provider') or '未知来源'} "
                 f"{judgment.get('trade_date') or '日期未知'}）为{mode}，只用于本地复盘。"
             )
         strategy_health = stock_monitor.get("strategy_health") or {}
         if strategy_health.get("ok") and strategy_health.get("strategy_count"):
             notes.append(
-                f"stock-monitor 策略健康度：{strategy_health.get('strategy_count')} 个策略、"
+                f"工作台策略健康度：{strategy_health.get('strategy_count')} 个策略、"
                 f"{strategy_health.get('env_rows')} 条环境状态，正常 {strategy_health.get('normal_count')} 条、"
                 f"失效 {strategy_health.get('invalid_count')} 条，滚动 10 日胜率均值 "
                 f"{strategy_health.get('avg_rolling10_win')}%。"
+            )
+        news_feed = stock_monitor.get("news_feed") or {}
+        if news_feed.get("ok"):
+            notes.append(
+                f"本地资讯与公告：展示缓存中最新 {news_feed.get('news_count')} 条快讯与 "
+                f"{news_feed.get('announcement_count')} 条公告（共 {real_market.get('news', 0)} / "
+                f"{real_market.get('announcements', 0)} 条），仅作信息参考，不构成投资建议。"
             )
     if regime.get("ok"):
         latest_regime = regime.get("latest") or {}
@@ -1265,7 +1372,7 @@ def _overview() -> dict:
         notes.append(dyn_note)
     return {
         "generated_at": datetime.now(CN_TZ).isoformat(timespec="seconds"),
-        "source": "stock-monitor/backend/data",
+        "source": "TSP 本地统一数据库",
         "real_market": real_market,
         "research": research,
         "stock_monitor": stock_monitor,

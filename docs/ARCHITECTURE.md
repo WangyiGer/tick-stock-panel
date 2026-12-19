@@ -94,7 +94,7 @@ DataStore 是唯一存储入口，数据目录按资产类型分区，全部是 
 | 路由 | src/router.tsx | 核心路由表 + 扩展路由合并；旧链接重定向（/mining → /factors?tab=mining） |
 | 外壳 | src/components/Layout.tsx | 侧栏、导航、主题、页面缩放、助手悬浮球 |
 | 业务页面 | src/pages/ | 看板、自选、选股、回测、因子、数据、环境、设置等 |
-| 扩展页面 | src/custom/* | 每个目录一个 extension.tsx，声明路由与导航；示例：fusion（监控联动） |
+| 扩展页面 | src/custom/* | 每个目录一个 extension.tsx，声明路由与导航；示例：fusion（工作台总览） |
 | 跨页能力 | src/extensions/ | 扩展注册、运行时桥、错误边界、页面 SDK |
 | 数据层 | src/lib/ | api.ts 统一请求与 401 静默、queryKeys.ts、查询持久化、刷新策略 |
 
@@ -104,7 +104,7 @@ DataStore 是唯一存储入口，数据目录按资产类型分区，全部是 
 
 融合页是本仓库里唯一一条「读取另一个项目数据库」的链路，也是最能说明扩展机制的例子。它由三段组成：数据源插件、后端扩展、前端扩展页面。
 
-第一段是 backend/app/plugins/stock_monitor/provider.py：把 stock-monitor 的 SQLite 当作 TSP 的数据源，提供 daily、adj_factor、realtime 三个数据集，直接读 research_long.db 与 real_market.db，只读打开、不复制不改写。第二段是 backend/app/custom/stock_monitor_fusion.py，通过 setup(registrar) 注册 /api/custom/stock-monitor 下的接口，核心是 GET /overview：把权益、持仓、交易计划、风险预警、选股候选（picks）、市场研判（forecast）、模型研判（judgment）、策略健康度（strategy_health）、市场环境、点池回测、数据体检汇总成一份 JSON；选股只取每个引擎最新交易日批次并按标的去重，模型研判与市场研判显式标注参考/离线模拟口径，缺失信号表时对应子块降级而不拖垮账户主数据。第三段是前端 src/custom/fusion/：extension.tsx 声明 /fusion 路由与「监控联动」导航项，Page.tsx 负责把 overview 映射成界面。
+第一段是 backend/app/plugins/stock_monitor/provider.py：把 stock-monitor 的 SQLite 当作 TSP 的数据源，提供 daily、adj_factor、realtime 三个数据集，直接读 research_long.db 与 real_market.db，只读打开、不复制不改写。第二段是 backend/app/custom/stock_monitor_fusion.py，通过 setup(registrar) 注册 /api/custom/stock-monitor 下的接口，核心是 GET /overview：把权益、持仓、交易计划、风险预警、选股候选（picks）、市场研判（forecast）、模型研判（judgment）、策略健康度（strategy_health）、市场环境、点池回测、数据体检汇总成一份 JSON；选股只取每个引擎最新交易日批次并按标的去重，模型研判与市场研判显式标注参考/离线模拟口径，缺失信号表时对应子块降级而不拖垮账户主数据。第三段是前端 src/custom/fusion/：extension.tsx 声明 /fusion 路由，主导航将「工作台总览」置顶，Page.tsx 负责把 overview 映射成界面；本地资讯与公告面板读取 real_market.db 缓存的 market_news / market_announcement 最新条目并保留原文链接。桌面版 backend/app/desktop.py 在冻结模式下统一工作目录与 `STOCK_MONITOR_DIR`，随主程序拉起智能监控服务并默认打开 `/fusion`，关闭窗口时回收子进程。
 
 ![图 3 融合页：只读 SQLite，经插件、扩展路由到扩展页面](./architecture-fusion.png)
 

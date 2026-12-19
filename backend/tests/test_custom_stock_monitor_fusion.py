@@ -40,8 +40,14 @@ def _seed(tmp_path: Path) -> None:
         create table market_universe (stock_code text, stock_name text, is_index integer);
         create table market_kline (stock_code text, trade_date text, close real);
         create table market_valuation (stock_code text, trade_date text);
-        create table market_announcement (stock_code text, announce_date text);
-        create table market_news (title text);
+        create table market_announcement (
+          id integer primary key, stock_code text, title text, url text,
+          published_at text, source text
+        );
+        create table market_news (
+          id integer primary key, title text, summary text, source text,
+          url text, published_at text, symbols text
+        );
         insert into market_universe values
           ('000001.SZ', '平安银行', 0),
           ('000002.SZ', '万科A', 0),
@@ -51,8 +57,12 @@ def _seed(tmp_path: Path) -> None:
           ('sz000001', '2026-12-04', 10.8),
           ('sz000002', '2026-12-04', 8.2);
         insert into market_valuation values ('000001.SZ', '2026-12-04');
-        insert into market_announcement values ('000001.SZ', '2026-12-04');
-        insert into market_news values ('测试新闻');
+        insert into market_announcement values
+          (1, 'sz000001', '平安银行:关于2026年中期分红的公告', 'https://example.com/a1',
+           '2026-12-04', 'eastmoney');
+        insert into market_news values
+          (1, '银行板块午后走强', '本地缓存快讯摘要', 'sina_7x24',
+           'https://example.com/n1', '2026-12-04 15:10:00', ' sh600519 sz000001 ');
         """,
     )
     con.close()
@@ -231,6 +241,16 @@ def test_stock_monitor_marks_demo_account_and_escalates_risk(source_dir: Path):
     assert monitor["trade_plans"][0]["name"] == "600519.SH"
     assert "演示账户" in monitor["cash_note"]
     assert "不是真实持仓" in monitor["positions_note"]
+
+    feed = monitor["news_feed"]
+    assert feed["ok"] is True
+    assert feed["news_count"] == 1
+    assert feed["announcement_count"] == 1
+    assert feed["news"][0]["title"] == "银行板块午后走强"
+    assert feed["news"][0]["url"] == "https://example.com/n1"
+    assert feed["news"][0]["tags"] == ["600519.SH", "平安银行"]
+    assert feed["announcements"][0]["stock_name"] == "平安银行"
+    assert feed["announcements"][0]["published_at"] == "2026-12-04"
 
 
 def test_stock_monitor_builds_picks_forecast_judgment_and_health(source_dir: Path):

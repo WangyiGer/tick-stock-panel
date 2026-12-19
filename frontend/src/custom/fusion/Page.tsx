@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import {
   ArrowUpRight, CheckCircle2, ChevronDown, CircleAlert, Clock3,
-  Database, Gauge, GitMerge, History, Landmark, Layers3, RefreshCw, ShieldAlert,
-  ShieldCheck, Sparkles, Target, TrendingUp, Wallet, Zap,
+  Database, Gauge, History, Landmark, Layers3, LayoutDashboard, Newspaper, RefreshCw,
+  ShieldAlert, ShieldCheck, Sparkles, Target, TrendingUp, Wallet, Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import './Page.css'
@@ -194,6 +194,27 @@ interface StrategyHealthData {
   }
 }
 
+interface NewsItem {
+  id?: number
+  title: string
+  summary?: string
+  source?: string
+  url?: string
+  published_at?: string | null
+  tags?: string[]
+  stock_code?: string | null
+  stock_name?: string | null
+}
+
+interface NewsFeedData {
+  ok: boolean
+  error?: string | null
+  news: NewsItem[]
+  announcements: NewsItem[]
+  news_count: number
+  announcement_count: number
+}
+
 interface StockMonitor extends SourceStatus {
   demo_mode: boolean
   cash_remark: string
@@ -216,6 +237,7 @@ interface StockMonitor extends SourceStatus {
   forecast?: ForecastData
   judgment?: JudgmentData
   strategy_health?: StrategyHealthData
+  news_feed?: NewsFeedData
 }
 
 interface BacktestStats {
@@ -395,7 +417,7 @@ async function loadOverview(): Promise<Overview> {
     credentials: 'include',
     headers: { Accept: 'application/json' },
   })
-  if (!res.ok) throw new Error(`联动接口 HTTP ${res.status}`)
+  if (!res.ok) throw new Error(`总览接口 HTTP ${res.status}`)
   return res.json()
 }
 
@@ -453,6 +475,11 @@ function fmtGenerated(v: string): string {
   const d = new Date(v)
   if (Number.isNaN(d.getTime())) return v
   return d.toLocaleString('zh-CN', { hour12: false })
+}
+
+function fmtNewsTime(v: string | null | undefined): string {
+  if (!v) return '时间未知'
+  return v.replace('T', ' ').slice(0, 16)
 }
 
 function returnTone(v: number | null | undefined): string {
@@ -894,7 +921,7 @@ export function FusionPage() {
           <div className="fusion-state-card">
             <div className="fusion-state-icon"><RefreshCw className="h-5 w-5 animate-spin" /></div>
             <div className="fusion-state-title">正在读取融合数据</div>
-            <div className="fusion-state-text">连接 TSP 本地库与 stock-monitor 只读快照…</div>
+            <div className="fusion-state-text">连接 TSP 本地统一数据库与工作台台账…</div>
           </div>
         </div>
       </div>
@@ -926,7 +953,7 @@ export function FusionPage() {
   const sourceErrors = [
     !rm.ok ? `TSP 行情：${rm.error || '不可读'}` : '',
     !rs.ok ? `研究库：${rs.error || '不可读'}` : '',
-    !sm.ok ? `stock-monitor：${sm.error || '不可读'}` : '',
+    !sm.ok ? `工作台台账：${sm.error || '不可读'}` : '',
     !rg.ok ? `市场环境：${rg.error || '不可读'}` : '',
     !bt.ok ? `回测：${bt.error || '不可读'}` : '',
   ].filter(Boolean)
@@ -999,6 +1026,9 @@ export function FusionPage() {
   const pickCandidates = picks?.candidates ?? []
   const pickBatches = picks?.batches ?? []
   const strategyItems = strategyHealth?.items ?? []
+  const newsFeed = sm.news_feed
+  const newsItems = newsFeed?.news ?? []
+  const announcementItems = newsFeed?.announcements ?? []
   const forecastAvailable = !!forecast?.ok && !!forecast?.available
   const judgmentAvailable = !!judgment?.ok && !!judgment?.available
   const forecastProbs = [
@@ -1014,16 +1044,16 @@ export function FusionPage() {
           <div className="fusion-hero-inner">
             <div>
               <div className="fusion-eyebrow">
-                <span className="fusion-eyebrow-mark"><GitMerge className="h-3 w-3" /> STOCK MONITOR × TSP</span>
+                <span className="fusion-eyebrow-mark"><LayoutDashboard className="h-3 w-3" /> TSP 量化工作台</span>
                 <span className="fusion-eyebrow-sep" />
-                <span>LOCAL DATA / RESEARCH CONSOLE</span>
+                <span>UNIFIED QUANT WORKBENCH / LOCAL DATA</span>
               </div>
               <h1 className="fusion-title">
-                监控联动
-                <span className="fusion-title-en">FUSION DESK</span>
+                工作台总览
+                <span className="fusion-title-en">COMMAND DESK</span>
               </h1>
               <p className="fusion-subtitle">
-                行情、选股、回测由 TSP 负责；权益、持仓、交易计划与数据体检来自 stock-monitor 本地库。
+                行情、选股、回测、账户、交易计划与风险预警已整合进同一个 TSP 量化工作台。
                 <span className="text-secondary">
                   {sm.demo_mode
                     ? ' 当前为演示台账，页面不会把演示数字包装成真实账户。'
@@ -1060,14 +1090,6 @@ export function FusionPage() {
                   <RefreshCw className={clsx('h-3.5 w-3.5', isFetching && 'animate-spin')} />
                   刷新
                 </button>
-                <a
-                  href="http://127.0.0.1:8000"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="fusion-btn"
-                >
-                  原工作台 <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
               </div>
               {syncMsg && <div className="fusion-sync-note">{syncMsg}</div>}
             </div>
@@ -1153,7 +1175,7 @@ export function FusionPage() {
             <PanelHead
               icon={ShieldCheck}
               title="账户与风控"
-              kicker="STOCK MONITOR"
+              kicker="TSP · LEDGER & RISK"
               aside={(
                 <>
                   {sm.demo_mode && <Tag tone="warn">演示台账</Tag>}
@@ -1291,7 +1313,7 @@ export function FusionPage() {
               )}
               {sm.risk_alert_count > alertItems.length && (
                 <div className="fusion-alert-more">
-                  另有 {sm.risk_alert_count - alertItems.length} 条预警未列出，完整清单见 stock-monitor 风险台账。
+                  另有 {sm.risk_alert_count - alertItems.length} 条预警未列出，完整清单见本地风险台账。
                 </div>
               )}
             </div>
@@ -1538,7 +1560,7 @@ export function FusionPage() {
                 动态池 8 折 walk-forward 尚未补跑。
               </Insight>
               <Insight icon={Target} title="结论用于研究，不用于实盘">
-                历史回测不是收益承诺；当前 stock-monitor 为{sm.demo_mode ? '演示台账' : '本地只读台账'}，交易计划与权益数据仅用于本地复核。
+                历史回测不是收益承诺；当前工作台台账为{sm.demo_mode ? '演示账户' : '本地只读账户'}，交易计划与权益数据仅用于本地复核。
               </Insight>
             </div>
           </div>
@@ -1700,7 +1722,7 @@ export function FusionPage() {
           <PanelHead
             icon={Sparkles}
             title="选股与研判"
-            kicker="STOCK MONITOR · PICKS & FORECAST"
+            kicker="LOCAL PICKS & FORECAST"
             aside={(
               <>
                 <Tag tone="accent">{picks?.candidate_count ?? 0} 只候选</Tag>
@@ -1795,7 +1817,7 @@ export function FusionPage() {
           {pickCandidates.length > 0 ? (
             <>
               <div className="fusion-table-wrap">
-                <table role="table" className="fusion-table fusion-picks-table" aria-label="stock-monitor 选股候选">
+                <table role="table" className="fusion-table fusion-picks-table" aria-label="本地选股候选">
                   <thead role="rowgroup">
                     <tr role="row">
                       <th scope="col" role="columnheader">标的 / 行业</th>
@@ -1845,7 +1867,7 @@ export function FusionPage() {
                 <span>
                   最新批次 {fmtDate(picks?.latest_date)} · {pickBatches.length} 个引擎 · 原始 {fmtNum(picks?.raw_candidate_count)} 条 → 去重 {fmtNum(picks?.candidate_count)} 只
                 </span>
-                <span>候选来自 stock-monitor 本地选股引擎，未经过 TSP 样本外验证。</span>
+                <span>候选来自内置本地选股引擎，未经过 TSP 样本外验证。</span>
               </div>
             </>
           ) : (
@@ -1898,6 +1920,86 @@ export function FusionPage() {
           </div>
         </Panel>
 
+        <Panel className="fusion-news-panel">
+          <PanelHead
+            icon={Newspaper}
+            title="本地资讯与公告"
+            kicker="LOCAL NEWSROOM"
+            aside={(
+              <>
+                <Tag tone={newsItems.length ? 'accent' : 'neutral'}>{newsItems.length} 条快讯</Tag>
+                <Tag tone={announcementItems.length ? 'accent' : 'neutral'}>{announcementItems.length} 条公告</Tag>
+                {newsFeed && !newsFeed.ok && <Tag tone="warn">本地缓存不可读</Tag>}
+              </>
+            )}
+          />
+          {newsItems.length > 0 || announcementItems.length > 0 ? (
+            <div className="fusion-news-grid">
+              <section className="fusion-news-col" aria-label="市场快讯">
+                <div className="fusion-news-col-head">
+                  <strong>市场快讯</strong>
+                  <span>缓存共 {fmtNum(rm.news)} 条 · 展示最新 {newsItems.length} 条</span>
+                </div>
+                <div className="fusion-news-list">
+                  {newsItems.map((item, index) => (
+                    <article className="fusion-news-item" key={`news-${item.id ?? index}`}>
+                      {item.url ? (
+                        <a href={item.url} target="_blank" rel="noreferrer" className="fusion-news-title">
+                          {item.title}
+                        </a>
+                      ) : (
+                        <span className="fusion-news-title">{item.title}</span>
+                      )}
+                      <div className="fusion-news-meta">
+                        <span>{fmtNewsTime(item.published_at)}</span>
+                        <span>·</span>
+                        <span>{item.source || '本地快讯'}</span>
+                        {(item.tags ?? []).map((tag) => <Tag key={tag}>{tag}</Tag>)}
+                      </div>
+                      {item.summary && <p className="fusion-news-summary">{item.summary}</p>}
+                    </article>
+                  ))}
+                </div>
+              </section>
+              <section className="fusion-news-col" aria-label="公司公告">
+                <div className="fusion-news-col-head">
+                  <strong>公司公告</strong>
+                  <span>缓存共 {fmtNum(rm.announcements)} 条 · 展示最新 {announcementItems.length} 条</span>
+                </div>
+                <div className="fusion-news-list">
+                  {announcementItems.map((item, index) => (
+                    <article className="fusion-news-item" key={`ann-${item.id ?? index}`}>
+                      {item.url ? (
+                        <a href={item.url} target="_blank" rel="noreferrer" className="fusion-news-title">
+                          {item.title}
+                        </a>
+                      ) : (
+                        <span className="fusion-news-title">{item.title}</span>
+                      )}
+                      <div className="fusion-news-meta">
+                        <span>{fmtNewsTime(item.published_at)}</span>
+                        <span>·</span>
+                        <span>{item.source || '本地公告'}</span>
+                        {(item.stock_name || item.stock_code) && (
+                          <Tag>{item.stock_name || item.stock_code}</Tag>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+          ) : (
+            <div className="fusion-empty-note">
+              {newsFeed?.error ? `资讯缓存不可读：${newsFeed.error}` : '本地 real_market.db 暂无资讯或公告缓存。'}
+            </div>
+          )}
+          <div className="fusion-news-foot">
+            <CircleAlert className="h-3 w-3" />
+            <span>仅展示本地缓存的最新条目，标题与摘要按原文截断，不构成投资建议；点击标题跳转原始来源。</span>
+          </div>
+        </Panel>
+
         <div className="fusion-main-grid">
           <Panel className="fusion-span-5">
             <PanelHead
@@ -1913,7 +2015,7 @@ export function FusionPage() {
                     {plan.name}
                     <span className="fusion-plan-symbol">{plan.symbol}</span>
                   </div>
-                  <span className="text-[9px] text-muted">来自 stock-monitor.trade_plan</span>
+                  <span className="text-[9px] text-muted">来自本地交易计划台账</span>
                 </div>
                 <div className="fusion-plan-verdict">
                   <div className="fusion-plan-verdict-row">
@@ -1995,7 +2097,7 @@ export function FusionPage() {
                   <div className="fusion-callout">
                     <CircleAlert className="mt-0.5 h-3.5 w-3.5 flex-none" />
                     <span>
-                      当前只展示最新一条计划；另有 {sm.trade_plan_count - 1} 条未列出，完整清单见 stock-monitor 交易计划。
+                      当前只展示最新一条计划；另有 {sm.trade_plan_count - 1} 条未列出，完整清单见交易计划台账。
                     </span>
                   </div>
                 )}
@@ -2057,7 +2159,7 @@ export function FusionPage() {
             </div>
             <div className="fusion-data-foot">
               <span>日线源行数 {fmtNum(sourceDailyRows)} · 研究库 {fmtNum(rs.kline_rows)} 行</span>
-              <span>{sm.demo_mode ? '行情来自真实库；权益/持仓为演示。' : '两套系统共用真实库。'}</span>
+              <span>{sm.demo_mode ? '行情来自真实库；权益/持仓为演示。' : '工作台共用同一套本地真实库。'}</span>
             </div>
           </Panel>
         </div>
@@ -2072,7 +2174,7 @@ export function FusionPage() {
               {data.notes.map((note) => <li key={note}>{note}</li>)}
             </ul>
             <div className="mt-2 text-[8px] text-muted">
-              融合接口 custom/stock-monitor/overview · {data.source} · 生成 {fmtGenerated(data.generated_at)}
+              工作台总览接口 custom/stock-monitor/overview · {data.source} · 生成 {fmtGenerated(data.generated_at)}
             </div>
           </div>
         </details>

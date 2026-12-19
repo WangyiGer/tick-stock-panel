@@ -146,7 +146,7 @@ def _read(path: Path, sql: str) -> list[sqlite3.Row]:
 @dataclass
 class _Config:
     name: str = "stock_monitor"
-    display_name: str = "Stock Monitor 真实库"
+    display_name: str = "TSP 本地行情库"
     datasets: dict = field(default_factory=lambda: {k: {} for k in _DATASETS})
     path: None = None
     builtin: bool = True

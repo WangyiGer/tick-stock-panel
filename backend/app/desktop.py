@@ -20,18 +20,23 @@ import html
 import logging
 import os
 import socket
+import subprocess
 import sys
 import threading
 import time
 import traceback
+from pathlib import Path
 from typing import BinaryIO
 
 logger = logging.getLogger(__name__)
 
-_APP_NAME = "TSP"
+_APP_NAME = "TSP 量化工作台"
 _BASE_PORT = 3018
 _PORT_PROBE_RANGE = 50  # 从 3018 起最多试 50 个端口
+_STOCK_MONITOR_PORT = 8000
 _instance_lock: BinaryIO | None = None
+_stock_monitor_proc: subprocess.Popen | None = None
+_stock_monitor_log: BinaryIO | None = None
 
 
 def _failed_html(reason: str | None = None) -> str:
@@ -41,10 +46,10 @@ def _failed_html(reason: str | None = None) -> str:
     文案里的换行按 <br> 渲染, 用户照指引操作即可自助解决。
     """
     if reason is None:
-        title = "TSP 启动超时"
+        title = "TSP 量化工作台启动超时"
         body = "<p>后端未在预期时间内就绪，请关闭窗口后重新打开。</p>"
     else:
-        title = "TSP 启动失败"
+        title = "TSP 量化工作台启动失败"
         body = f"<p>{html.escape(reason).replace(chr(10), '<br>')}</p>"
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <style>
@@ -59,6 +64,172 @@ def _failed_html(reason: str | None = None) -> str:
   {body}
   <p>反复失败时查看日志：data\\logs\\desktop.log</p>
 </div></body></html>"""
+
+
+def _dotenv_value(name: str) -> str:
+    """从当前目录/.exe 同级 .env 读取单个键（仅用于启动前定位目录，不加载密钥到环境）。"""
+    candidates = [Path.cwd() / ".env"]
+    if getattr(sys, "frozen", False):
+        candidates.insert(0, Path(sys.executable).resolve().parent / ".env")
+    for path in candidates:
+        try:
+            if not path.is_file():
+                continue
+            for raw_line in path.read_text(encoding="utf-8").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key.strip() != name:
+                    continue
+                value = value.strip().strip('"').strip("'")
+                return value
+        except OSError:
+            continue
+    return ""
+
+
+def _stock_monitor_root() -> Path | None:
+    """定位融合后的智能监控目录（环境变量优先，其次同级目录 / 打包随附目录）。"""
+    raw = os.getenv("STOCK_MONITOR_DIR", "").strip() or _dotenv_value("STOCK_MONITOR_DIR")
+    if raw:
+        candidate = Path(raw).expanduser()
+        if (candidate / "backend" / "app" / "main.py").is_file():
+            os.environ["STOCK_MONITOR_DIR"] = str(candidate)
+            return candidate
+    if getattr(sys, "frozen", False):
+        base = Path(sys.executable).resolve().parent
+        candidates = [
+            base / "stock-monitor",
+            base.parent / "stock-monitor",
+            base.parent.parent / "stock-monitor",
+        ]
+    else:
+        repo = Path(__file__).resolve().parents[2]
+        candidates = [repo / "stock-monitor", repo.parent / "stock-monitor"]
+    for candidate in candidates:
+        if (candidate / "backend" / "app" / "main.py").is_file():
+            return candidate
+    return None
+
+
+def _prepare_unified_runtime() -> Path | None:
+    """桌面版启动前统一工作目录与智能监控路径。"""
+    if getattr(sys, "frozen", False):
+        exe_dir = Path(sys.executable).resolve().parent
+        try:
+            os.chdir(exe_dir)
+        except OSError:
+            logger.warning("切换工作目录失败: %s", exe_dir, exc_info=True)
+    stock_root = _stock_monitor_root()
+    if stock_root is not None:
+        os.environ["STOCK_MONITOR_DIR"] = str(stock_root)
+        logger.info("智能监控目录: %s", stock_root)
+    else:
+        logger.warning("未找到 stock-monitor 目录；总览只读台账仍可用，但智能监控服务不会启动")
+    return stock_root
+
+
+def _port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.5) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def _start_stock_monitor(stock_root: Path | None) -> subprocess.Popen | None:
+    """随桌面版静默拉起智能监控服务；未找到运行环境时只降级为只读台账。"""
+    global _stock_monitor_proc, _stock_monitor_log
+    if stock_root is None:
+        return None
+    if _port_open(_STOCK_MONITOR_PORT):
+        logger.info("端口 %d 已有服务监听，复用现有智能监控服务", _STOCK_MONITOR_PORT)
+        return None
+
+    python_candidates = []
+    env_python = os.getenv("STOCK_MONITOR_PYTHON", "").strip()
+    if env_python:
+        python_candidates.append(Path(env_python))
+    python_candidates.extend([
+        stock_root / ".venv" / "Scripts" / "python.exe",
+        stock_root / ".venv" / "bin" / "python",
+    ])
+    python = next((p for p in python_candidates if p.is_file()), None)
+    if python is None:
+        logger.warning("智能监控虚拟环境不存在（%s），跳过服务启动", stock_root)
+        return None
+
+    try:
+        from app.config import settings
+
+        log_dir = settings.data_dir / "logs"
+    except Exception:  # noqa: BLE001
+        log_dir = Path(sys.executable).resolve().parent / "data" / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / "stock-monitor.log"
+    try:
+        _stock_monitor_log = log_path.open("ab", buffering=0)
+        env = os.environ.copy()
+        env.setdefault("PYTHONUTF8", "1")
+        for key in ("SM_DATA_DIR", "SM_DATABASE_URL", "SM_APP_PASSWORD", "SM_ENABLE_SCHEDULER"):
+            if not env.get(key):
+                value = _dotenv_value(key)
+                if value:
+                    env[key] = value
+        cmd = [
+            str(python), "-m", "uvicorn", "app.main:app",
+            "--host", "127.0.0.1", "--port", str(_STOCK_MONITOR_PORT),
+        ]
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        _stock_monitor_proc = subprocess.Popen(
+            cmd,
+            cwd=str(stock_root / "backend"),
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=_stock_monitor_log,
+            stderr=subprocess.STDOUT,
+            creationflags=creationflags,
+        )
+        logger.info("已启动智能监控服务 (pid=%s, port=%d)", _stock_monitor_proc.pid, _STOCK_MONITOR_PORT)
+        deadline = time.monotonic() + 8.0
+        while time.monotonic() < deadline:
+            if _stock_monitor_proc.poll() is not None:
+                logger.warning("智能监控服务提前退出，退出码 %s", _stock_monitor_proc.returncode)
+                break
+            if _port_open(_STOCK_MONITOR_PORT):
+                logger.info("智能监控服务已就绪: http://127.0.0.1:%d", _STOCK_MONITOR_PORT)
+                break
+            time.sleep(0.4)
+        else:
+            logger.warning("智能监控服务 8 秒内未就绪（总览页仍可只读展示台账）")
+        return _stock_monitor_proc
+    except Exception:  # noqa: BLE001
+        logger.exception("启动智能监控服务失败（总览页仍可只读展示台账）")
+        return None
+
+
+def _stop_stock_monitor() -> None:
+    """关闭桌面窗口时回收本次启动的智能监控子进程。"""
+    global _stock_monitor_proc, _stock_monitor_log
+    proc = _stock_monitor_proc
+    _stock_monitor_proc = None
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:  # noqa: BLE001
+            try:
+                proc.kill()
+            except Exception:  # noqa: BLE001
+                pass
+    log_handle = _stock_monitor_log
+    _stock_monitor_log = None
+    if log_handle is not None:
+        try:
+            log_handle.close()
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _ensure_data_dir_writable() -> None:
@@ -351,6 +522,58 @@ def _wait_for_server(
     return False
 
 
+def _run_self_test(port: int) -> dict:
+    """无窗口自检：验证打包后的后端、静态资源、融合数据与智能监控服务。"""
+    import json
+    import urllib.request
+
+    from app.config import settings
+
+    result: dict = {
+        "ok": False,
+        "port": port,
+        "data_dir": str(settings.data_dir),
+        "stock_monitor_port_open": _port_open(_STOCK_MONITOR_PORT),
+        "stock_monitor_dir": os.getenv("STOCK_MONITOR_DIR", ""),
+    }
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as resp:
+            result["health_status"] = resp.status
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as resp:
+            html = resp.read().decode("utf-8", "ignore")
+            result["index_status"] = resp.status
+            result["index_has_unified_title"] = "TSP 量化工作台" in html
+        from app.custom import stock_monitor_fusion as fusion
+
+        overview = fusion._overview()
+        sm = overview.get("stock_monitor") or {}
+        result["overview_ok"] = bool(sm.get("ok"))
+        result["news_feed_ok"] = bool((sm.get("news_feed") or {}).get("ok"))
+        result["picks_count"] = len((sm.get("picks") or {}).get("candidates") or [])
+        result["candidate_count"] = len((sm.get("picks") or {}).get("candidates") or [])
+        result["news_count"] = len((sm.get("news_feed") or {}).get("news") or [])
+        result["announcement_count"] = len((sm.get("news_feed") or {}).get("announcements") or [])
+        result["ok"] = bool(
+            result.get("health_status") == 200
+            and result.get("index_status") == 200
+            and result.get("index_has_unified_title")
+            and result.get("overview_ok")
+        )
+    except Exception as exc:  # noqa: BLE001
+        result["error"] = repr(exc)
+        logger.exception("桌面版自检失败")
+    try:
+        out_dir = settings.data_dir / "logs"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / "desktop-smoke.json"
+        out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        result["report_path"] = str(out_path)
+    except Exception:  # noqa: BLE001
+        logger.exception("写自检报告失败")
+    logger.info("桌面版自检结果: %s", result)
+    return result
+
+
 def _open_window(url: str) -> None:
     """主线程: 用 pywebview 打开桌面窗口。"""
     import webview  # type: ignore[import-not-found]
@@ -400,6 +623,8 @@ def main() -> int:
     # 必须最先执行: console=False 下 stdout/stderr 可能无效, 不守护会导致
     # 后续 logging.basicConfig 创建的 StreamHandler 写日志时进程崩溃。
     _guard_streams()
+    # 必须在导入 app.config / app.logfile 前完成: 统一工作目录并定位智能监控目录。
+    stock_root = _prepare_unified_runtime()
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -428,6 +653,9 @@ def main() -> int:
         from app.services.data_dir_upgrade import recover_desktop_data
 
         recover_desktop_data(settings.data_dir)
+
+        # 单一桌面软件：随主程序静默拉起智能监控服务（同时只读台账直接可用）。
+        _start_stock_monitor(stock_root)
 
         # 撞挖掘锁只降级, 其他预检异常必须同样落盘、弹框并释放桌面锁。
         conflict = _precheck_mining_lock()
@@ -463,7 +691,12 @@ def main() -> int:
             _open_static_window(_failed_html(reason))
             return 1
 
-        url = f"http://127.0.0.1:{port}"
+        if "--self-test" in sys.argv:
+            smoke = _run_self_test(port)
+            logger.info("桌面版自检完成: ok=%s, report=%s", smoke.get("ok"), smoke.get("report_path"))
+            return 0 if smoke.get("ok") else 1
+
+        url = f"http://127.0.0.1:{port}/fusion"
         logger.info("打开桌面窗口: %s", url)
         _open_window(url)
 
@@ -477,9 +710,10 @@ def main() -> int:
         # 写完整 traceback 到 data/desktop.log, 并弹原生 MessageBox 让用户截图反馈。
         # 必须排在 KeyboardInterrupt 之后 —— Exception 是基类, 在前会遮蔽它。
         logger.exception("桌面客户端启动失败")
-        _show_crash("TSP 启动失败", traceback.format_exc())
+        _show_crash("TSP 量化工作台启动失败", traceback.format_exc())
         return 1
     finally:
+        _stop_stock_monitor()
         if instance_acquired:
             _release_single_instance()
 

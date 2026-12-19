@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BarChart3, Tags } from 'lucide-react'
+import { BarChart3, LayoutDashboard, Tags } from 'lucide-react'
 import {
   IconDashboard, IconWatchlist, IconStrategy, IconFactors, IconBacktest,
   IconRegime, IconIndices, IconData, type BrandIconProps,
@@ -14,6 +14,7 @@ export type NavigationEntry = {
 }
 
 export const CORE_NAVIGATION: NavigationEntry[] = [
+  { id: '/fusion', label: '工作台总览', icon: LayoutDashboard },
   { id: '/', label: '看板', icon: IconDashboard },
   { id: '/watchlist', label: '自选', icon: IconWatchlist },
   { id: '/screener', label: '策略', icon: IconStrategy },
