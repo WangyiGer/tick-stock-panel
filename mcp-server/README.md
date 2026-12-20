@@ -22,7 +22,7 @@ AI 客户端 ⇄ MCP stdio (本服务器) ⇄ HTTP + Bearer Token ⇄ 面板开�
   "mcpServers": {
     "tick-stock-panel": {
       "command": "uv",
-      "args": ["--directory", "E:/tick-stock-panel/mcp-server", "run", "tsp-mcp-server"],
+      "args": ["--directory", "<repo-root>/mcp-server", "run", "tsp-mcp-server"],
       "env": {
         "TSP_BASE": "http://127.0.0.1:3018",
         "TSP_TOKEN": "tsp_xxxx",

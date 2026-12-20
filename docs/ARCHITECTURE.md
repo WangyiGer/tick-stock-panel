@@ -1,8 +1,7 @@
 # Tick Stock Panel 架构说明：本地 A 股研究、回测与监控工作台
 
 > 版本 0.3.37 · 更新于 2026-12-12 · 维护 WangyiGer
-> 本文与飞书在线版同源；仓库版用于随代码审阅，图在 `docs/` 下。
-> 在线版：https://vcnzq5h60hsw.feishu.cn/docx/Yr4DdVkaboOTMYx4HTEcdsjOnGg
+> 本文随代码审阅，图在 `docs/` 下。
 
 > **一句话**：Tick Stock Panel（简称 TSP，版本 0.3.37）是一个跑在本机的 A 股研究工作台。后端用 FastAPI 提供行情、选股、回测、监控等接口，前端用 React 单页应用组织四十多个页面，数据全部落在本地目录，不依赖云服务。
 
